@@ -49,6 +49,8 @@ create table if not exists public.parcelas (
   superficie_ha numeric(8,2) not null check (superficie_ha > 0),
   latitud numeric(9,6),
   longitud numeric(9,6),
+  geometria jsonb,
+  color text,
   humedad_suelo numeric(5,2) check (humedad_suelo between 0 and 100),
   humedad_critica_baja_custom numeric(5,2),
   humedad_min_optima_custom numeric(5,2),
@@ -67,6 +69,22 @@ create table if not exists public.parcelas (
     check (latitud is null or latitud between -90 and 90),
   constraint parcelas_longitud_check
     check (longitud is null or longitud between -180 and 180),
+  -- GeoJSON Polygon en EPSG:4326 ([longitud, latitud]); anillo exterior cerrado.
+  constraint parcelas_geometria_check check (
+    geometria is null or case
+      when jsonb_typeof(geometria) <> 'object' then false
+      when geometria->>'type' <> 'Polygon' then false
+      when jsonb_typeof(geometria->'coordinates') <> 'array' then false
+      when jsonb_array_length(geometria->'coordinates') = 0 then false
+      when jsonb_typeof(geometria->'coordinates'->0) <> 'array' then false
+      when jsonb_array_length(geometria->'coordinates'->0) < 4 then false
+      else geometria->'coordinates'->0->0
+        = geometria->'coordinates'->0->(jsonb_array_length(geometria->'coordinates'->0) - 1)
+    end
+  ),
+  constraint parcelas_color_check check (
+    color is null or color ~ '^#[0-9A-Fa-f]{6}$'
+  ),
   constraint parcelas_umbrales_custom_check check (
     (
       humedad_critica_baja_custom is null
@@ -132,6 +150,8 @@ alter table public.parcelas
   add column if not exists humedad_max_optima_custom numeric(5,2),
   add column if not exists humedad_critica_alta_custom numeric(5,2),
   add column if not exists ultima_lectura_en timestamptz,
+  add column if not exists geometria jsonb,
+  add column if not exists color text,
   add column if not exists updated_at timestamptz not null default now();
 
 alter table public.lecturas
@@ -162,6 +182,24 @@ alter table public.parcelas add constraint parcelas_latitud_check
 alter table public.parcelas drop constraint if exists parcelas_longitud_check;
 alter table public.parcelas add constraint parcelas_longitud_check
   check (longitud is null or longitud between -180 and 180);
+
+alter table public.parcelas drop constraint if exists parcelas_geometria_check;
+alter table public.parcelas add constraint parcelas_geometria_check check (
+  geometria is null or case
+    when jsonb_typeof(geometria) <> 'object' then false
+    when geometria->>'type' <> 'Polygon' then false
+    when jsonb_typeof(geometria->'coordinates') <> 'array' then false
+    when jsonb_array_length(geometria->'coordinates') = 0 then false
+    when jsonb_typeof(geometria->'coordinates'->0) <> 'array' then false
+    when jsonb_array_length(geometria->'coordinates'->0) < 4 then false
+    else geometria->'coordinates'->0->0
+      = geometria->'coordinates'->0->(jsonb_array_length(geometria->'coordinates'->0) - 1)
+  end
+);
+
+alter table public.parcelas drop constraint if exists parcelas_color_check;
+alter table public.parcelas add constraint parcelas_color_check
+  check (color is null or color ~ '^#[0-9A-Fa-f]{6}$');
 
 alter table public.parcelas drop constraint if exists parcelas_umbrales_custom_check;
 alter table public.parcelas add constraint parcelas_umbrales_custom_check check (
