@@ -1,33 +1,52 @@
 // Datos rescatados de db/init.sql (eliminado al migrar a Supabase).
 // Latitud y longitud son valores orientativos para la demostración; se pueden
 // ajustar cuando se conozcan las coordenadas reales de las parcelas.
+// Los ejemplos llevan umbrales propios y tipos de suelo distintos a propósito:
+// así se aprecia que las bandas de la gráfica no son iguales en cada parcela.
+// En parcelas creadas por el usuario estos campos quedan vacíos y se usan los
+// umbrales del cultivo.
 export const parcelasEjemplo = [
   {
     nombre: 'Parcela 1',
     cultivo: 'Olivar',
+    tipo_suelo: 'franco',
     superficie_ha: 6.5,
     latitud: 37.7694,
     longitud: -3.7904,
     humedad_suelo: 41.0,
-    notas: 'Riego programado con normalidad.',
+    humedad_critica_baja_custom: 15,
+    humedad_min_optima_custom: 25,
+    humedad_max_optima_custom: 38,
+    humedad_critica_alta_custom: 45,
+    notas: 'Umbrales propios (15/25/38/45) en suelo franco: franja verde estrecha.',
   },
   {
     nombre: 'Parcela 2',
     cultivo: 'Girasol',
+    tipo_suelo: 'arenoso',
     superficie_ha: 3.2,
     latitud: 37.3891,
     longitud: -5.9845,
     humedad_suelo: 27.5,
-    notas: 'Humedad en descenso, vigilar esta semana.',
+    humedad_critica_baja_custom: 12,
+    humedad_min_optima_custom: 22,
+    humedad_max_optima_custom: 32,
+    humedad_critica_alta_custom: 42,
+    notas: 'Umbrales propios (12/22/32/42) en suelo arenoso.',
   },
   {
     nombre: 'Parcela 3',
     cultivo: 'Trigo',
+    tipo_suelo: 'arcilloso',
     superficie_ha: 8.0,
     latitud: 41.6523,
     longitud: -4.7245,
     humedad_suelo: 14.0,
-    notas: 'Estrés hídrico: regar cuanto antes.',
+    humedad_critica_baja_custom: 16,
+    humedad_min_optima_custom: 20,
+    humedad_max_optima_custom: 30,
+    humedad_critica_alta_custom: 40,
+    notas: 'Umbrales propios (16/20/30/40) en suelo arcilloso: estrés hídrico.',
   },
 ];
 
