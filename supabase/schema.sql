@@ -279,12 +279,17 @@ create unique index if not exists alertas_activas_por_tipo_idx
 
 -- 5. Funciones y triggers ----------------------------------------------------
 
--- Mantiene el FK del cultivo cuando la UI sigue enviando solo texto, y marca
--- siempre la fecha de actualización de la parcela.
+-- Resuelve el FK del cultivo (la UI puede enviar solo texto), recalcula el
+-- semáforo con los umbrales efectivos y marca la fecha de actualización.
+-- Así el estado es competencia de la BD también al dar de alta o editar.
 create or replace function public.on_parcela_before_save() returns trigger
 language plpgsql set search_path = '' as $$
 declare
   v_resolver boolean;
+  v_critico_bajo numeric(5,2);
+  v_min_optimo numeric(5,2);
+  v_max_optimo numeric(5,2);
+  v_critico_alta numeric(5,2);
 begin
   if tg_op = 'UPDATE' then
     v_resolver := new.cultivo_id is null
@@ -298,6 +303,27 @@ begin
     from public.cultivos c
     where c.slug = lower(trim(new.cultivo));
   end if;
+
+  -- Agregado sin GROUP BY: siempre devuelve una fila, con los valores
+  -- históricos por defecto si el cultivo no está en el catálogo.
+  select
+    coalesce(max(c.humedad_critica_baja), 20.00),
+    coalesce(max(c.humedad_min_optima), 30.00),
+    coalesce(max(c.humedad_max_optima), 70.00),
+    coalesce(max(c.humedad_critica_alta), 80.00)
+  into
+    v_critico_bajo, v_min_optimo, v_max_optimo, v_critico_alta
+  from public.cultivos c
+  where c.id = new.cultivo_id;
+
+  new.estado := case
+    when new.humedad_suelo is null then 'verde'
+    when new.humedad_suelo < coalesce(new.humedad_critica_baja_custom, v_critico_bajo) then 'rojo'
+    when new.humedad_suelo < coalesce(new.humedad_min_optima_custom, v_min_optimo) then 'amarillo'
+    when new.humedad_suelo <= coalesce(new.humedad_max_optima_custom, v_max_optimo) then 'verde'
+    when new.humedad_suelo <= coalesce(new.humedad_critica_alta_custom, v_critico_alta) then 'amarillo'
+    else 'rojo'
+  end;
 
   new.updated_at := now();
   return new;
