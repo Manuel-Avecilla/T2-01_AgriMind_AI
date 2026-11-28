@@ -12,8 +12,10 @@
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "^5.0.0",
+    "@geoman-io/leaflet-geoman-free": "^2.20.8",
     "@supabase/supabase-js": "^2.0.0",
     "chart.js": "^4.6.1",
+    "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
