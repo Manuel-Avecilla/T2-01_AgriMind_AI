@@ -2,6 +2,7 @@ import { Acceso } from './componentes/Acceso.jsx';
 import { Cabecera } from './componentes/Cabecera.jsx';
 import { Inicio } from './componentes/Inicio.jsx';
 import { Logo } from './componentes/Logo.jsx';
+import { Mapa } from './componentes/Mapa.jsx';
 import { Panel } from './componentes/Panel.jsx';
 import { Pie } from './componentes/Pie.jsx';
 import { Privacidad } from './componentes/Privacidad.jsx';
@@ -55,6 +56,17 @@ export default function App() {
         errorAlertas={errorAlertas}
         recargar={recargar}
       />
+
+      {sesionConocida && ruta.nombre === 'mapa' && (
+        <Mapa
+          visible
+          sesion={sesion}
+          parcelas={parcelas}
+          cargando={cargando}
+          errorParcelas={errorParcelas}
+          recargar={recargar}
+        />
+      )}
 
       <Privacidad visible={sesionConocida && ruta.nombre === 'privacidad'} />
 

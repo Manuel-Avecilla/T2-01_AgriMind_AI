@@ -4,6 +4,7 @@ const VISTAS = new Map([
   ['inicio', { titulo: 'AgriMind AI · Agricultura de precisión', etiqueta: 'Inicio', tituloId: 'inicio-titulo' }],
   ['acceso', { titulo: 'AgriMind AI · Acceso', etiqueta: 'Acceso', tituloId: 'auth-titulo' }],
   ['panel', { titulo: 'AgriMind AI · Panel', etiqueta: 'Panel', tituloId: 'panel-titulo' }],
+  ['mapa', { titulo: 'AgriMind AI · Mapa', etiqueta: 'Mapa', tituloId: 'mapa-titulo' }],
   ['privacidad', { titulo: 'AgriMind AI · Privacidad', etiqueta: 'Privacidad', tituloId: 'privacidad-titulo' }],
 ]);
 
@@ -37,7 +38,7 @@ export function useRuta({ sesion, sesionConocida }) {
   useEffect(() => {
     if (!sesionConocida) return;
 
-    if (ruta.nombre === 'panel' && !sesion) {
+    if ((ruta.nombre === 'panel' || ruta.nombre === 'mapa') && !sesion) {
       irA('acceso');
       setRuta({ nombre: 'acceso', parametros: new URLSearchParams(), foco: ruta.foco });
       return;

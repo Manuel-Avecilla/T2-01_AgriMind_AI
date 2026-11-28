@@ -13,6 +13,7 @@ export function Inicio({ sesion, sesionConocida, ruta }) {
               <a data-nav="auth" href="#/acceso" hidden={!visibleNav('auth', sesion, sesionConocida)} className="btn primario w-full sm:w-auto">Entrar</a>
               <a data-nav="auth" href="#/acceso?tab=registro" hidden={!visibleNav('auth', sesion, sesionConocida)} className="btn secundario w-full sm:w-auto">Crear cuenta</a>
               <a data-nav="app" href="#/panel" hidden={!visibleNav('app', sesion, sesionConocida)} className="btn primario w-full sm:w-auto">Ir al panel</a>
+              <a data-nav="mapa" href="#/mapa" hidden={!visibleNav('mapa', sesion, sesionConocida)} className="btn secundario w-full sm:w-auto">Ver mapa</a>
             </div>
             <p className="mt-5 text-sm text-tinta-suave">Sin tarjetas de pago. Tus parcelas y tus datos, bajo tu cuenta.</p>
           </div>
