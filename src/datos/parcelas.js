@@ -43,7 +43,10 @@ export async function insertarEjemplos() {
   const { data, error: errorParcelas } = await supabase
     .from('parcelas')
     .insert(parcelasEjemplo)
-    .select('id');
+    // El generador necesita nombre y humedad para reconstruir la serie:
+    // con solo `id` todas las lecturas caían en el fallback y el valor final
+    // era NaN, por lo que el insert fallaba y se borraban las parcelas.
+    .select('id, nombre, humedad_suelo');
   if (errorParcelas) throw errorParcelas;
 
   const creadas = data ?? [];

@@ -9,7 +9,6 @@ export const parcelasEjemplo = [
     latitud: 37.7694,
     longitud: -3.7904,
     humedad_suelo: 41.0,
-    estado: 'verde',
     notas: 'Riego programado con normalidad.',
   },
   {
@@ -19,7 +18,6 @@ export const parcelasEjemplo = [
     latitud: 37.3891,
     longitud: -5.9845,
     humedad_suelo: 27.5,
-    estado: 'amarillo',
     notas: 'Humedad en descenso, vigilar esta semana.',
   },
   {
@@ -29,7 +27,6 @@ export const parcelasEjemplo = [
     latitud: 41.6523,
     longitud: -4.7245,
     humedad_suelo: 14.0,
-    estado: 'rojo',
     notas: 'Estrés hídrico: regar cuanto antes.',
   },
 ];
@@ -56,6 +53,8 @@ export function generarLecturasEjemplo(parcelas) {
       parcela_id: parcela.id,
       humedad_suelo: humedad,
       ph: Number((6.1 + (indice % 5) * 0.2).toFixed(1)),
+      profundidad_cm: 30,
+      origen: 'importacion',
       medido_en: new Date(ahora - (total - 1 - indice) * MS_POR_DIA).toISOString(),
     }));
   });
