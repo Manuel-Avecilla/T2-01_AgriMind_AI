@@ -1,13 +1,14 @@
 import { supabase } from '../supabaseClient.js';
-import { evaluarParcela, sincronizarAlerta } from './alertas.js';
 
 // Consultas y mutaciones de lecturas. Sin DOM: la interfaz decide qué mostrar.
 // RLS filtra por auth.uid(); user_id lo rellena el default de la tabla.
+// El trigger `on_lectura_inserted` actualiza la parcela y sincroniza alertas
+// de forma atómica: desde el cliente solo se inserta la medición.
 
 export async function cargarHistorial(parcelaId) {
   const { data, error } = await supabase
     .from('lecturas')
-    .select('id, humedad_suelo, ph, medido_en')
+    .select('id, humedad_suelo, ph, profundidad_cm, temperatura_suelo, origen, medido_en')
     .eq('parcela_id', parcelaId)
     .order('medido_en', { ascending: true })
     .limit(100);
@@ -17,26 +18,30 @@ export async function cargarHistorial(parcelaId) {
 }
 
 /**
- * Mantiene el orden original: insertar la lectura, actualizar la parcela y
- * sincronizar alertas. El error 23505 se gestiona en sincronizarAlerta.
+ * Inserta una lectura. La caché de la parcela y las alertas las resuelve la BD.
+ * @returns {{ id: string }} la lectura creada
  */
-export async function guardarLectura(parcela, { humedad, ph, medidoEn }) {
-  const evaluacion = evaluarParcela(humedad);
-
-  const { error: errorLectura } = await supabase.from('lecturas').insert({
+export async function guardarLectura(
+  parcela,
+  { humedad, ph, medidoEn, profundidadCm, temperaturaSuelo, origen = 'manual' },
+) {
+  const cuerpo = {
     parcela_id: parcela.id,
     humedad_suelo: humedad,
     ph: ph ?? null,
     medido_en: medidoEn,
-  });
-  if (errorLectura) throw errorLectura;
+    origen,
+  };
 
-  const { error: errorParcela } = await supabase
-    .from('parcelas')
-    .update({ humedad_suelo: humedad, estado: evaluacion.estado })
-    .eq('id', parcela.id);
-  if (errorParcela) throw errorParcela;
+  if (profundidadCm != null) cuerpo.profundidad_cm = profundidadCm;
+  if (temperaturaSuelo != null) cuerpo.temperatura_suelo = temperaturaSuelo;
 
-  await sincronizarAlerta(parcela, evaluacion);
-  return evaluacion;
+  const { data, error } = await supabase
+    .from('lecturas')
+    .insert(cuerpo)
+    .select('id')
+    .single();
+  if (error) throw error;
+
+  return data;
 }

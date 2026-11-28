@@ -1,13 +1,14 @@
 import { supabase } from '../supabaseClient.js';
-import { evaluarParcela, sincronizarAlerta } from './alertas.js';
 import { generarLecturasEjemplo, parcelasEjemplo } from './datosEjemplo.js';
 
 // Consultas y mutaciones de parcelas. Sin DOM: la interfaz decide qué mostrar.
 // RLS filtra por auth.uid(); user_id lo rellena el default de la tabla.
+// Las lecturas usan la vista `parcelas_con_umbrales` para que la UI pinte las
+// bandas con los umbrales efectivos de cada parcela.
 
 export async function cargarParcelas() {
   const { data, error } = await supabase
-    .from('parcelas')
+    .from('parcelas_con_umbrales')
     .select('*')
     .order('created_at', { ascending: true });
 
@@ -34,14 +35,15 @@ export async function borrarParcela(id) {
 }
 
 /**
- * Carga las parcelas de ejemplo con lecturas diarias y sus alertas coherentes.
+ * Carga las parcelas de ejemplo con lecturas diarias. El trigger de la BD deja
+ * cada parcela en el estado de su última lectura y crea las alertas coherentes.
  * user_id lo rellena el default de la tabla; RLS filtra por auth.uid().
  */
 export async function insertarEjemplos() {
   const { data, error: errorParcelas } = await supabase
     .from('parcelas')
     .insert(parcelasEjemplo)
-    .select('id, nombre, humedad_suelo, estado');
+    .select('id');
   if (errorParcelas) throw errorParcelas;
 
   const creadas = data ?? [];
@@ -49,12 +51,6 @@ export async function insertarEjemplos() {
     const lecturas = generarLecturasEjemplo(creadas);
     const { error: errorLecturas } = await supabase.from('lecturas').insert(lecturas);
     if (errorLecturas) throw errorLecturas;
-
-    // La última lectura deja cada parcela en su estado; reutilizamos la misma
-    // regla que guardarLectura() para no duplicar la lógica de alertas.
-    await Promise.all(creadas.map((parcela) => (
-      sincronizarAlerta(parcela, evaluarParcela(parcela.humedad_suelo))
-    )));
   } catch (error) {
     // Evita un estado a medias: el cascade borra lecturas y alertas creadas.
     await Promise.allSettled(creadas.map((parcela) => borrarParcela(parcela.id)));

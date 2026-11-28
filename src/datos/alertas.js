@@ -1,7 +1,8 @@
 import { supabase } from '../supabaseClient.js';
 
-// Umbrales orientativos del proyecto, ajustables por cultivo. Compartidos con
-// la gráfica de lecturas para que reglas y visualización no se descuadren.
+// Umbrales orientativos del proyecto, ajustables por cultivo. Se mantienen como
+// fallback de la UI; la fuente de verdad al guardar es el trigger de la BD.
+// Compartidos con la gráfica para que reglas y visualización no se descuadren.
 export const UMBRALES = Object.freeze({
   critico: 20,
   bajo: 30,
@@ -9,6 +10,18 @@ export const UMBRALES = Object.freeze({
   encharcamiento: 80,
 });
 const UMBRAL_LLUVIA = 60;
+
+/** Umbrales efectivos de una parcela leída de `parcelas_con_umbrales`. */
+export function umbralesDeParcela(parcela) {
+  if (!parcela) return { ...UMBRALES };
+  const numeroO = (valor, porDefecto) => (valor == null ? porDefecto : Number(valor));
+  return {
+    critico: numeroO(parcela.humedad_critica_baja_efectiva, UMBRALES.critico),
+    bajo: numeroO(parcela.humedad_min_optima_efectiva, UMBRALES.bajo),
+    alto: numeroO(parcela.humedad_max_optima_efectiva, UMBRALES.alto),
+    encharcamiento: numeroO(parcela.humedad_critica_alta_efectiva, UMBRALES.encharcamiento),
+  };
+}
 
 const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const num = (valor) => formatoNumero.format(valor);
@@ -25,30 +38,33 @@ const SIN_LECTURA = Object.freeze({
  * Semáforo explicable. Función pura: no lee BD ni toca el DOM.
  * @param {number|string|null} humedad humedad del suelo en porcentaje
  * @param {{ probabilidadLluvia24h?: number|null }|null} prevision previsión de la Fase 6
+ * @param {{ critico: number, bajo: number, alto: number, encharcamiento: number }} umbrales
+ *        umbrales efectivos de la parcela (vista `parcelas_con_umbrales`)
  * @returns {{ estado: 'verde'|'amarillo'|'rojo', nivel: 'amarillo'|'rojo'|null,
  *             tipo: 'riego'|'drenaje'|null, mensaje: string, causa: string|null }}
  */
-export function evaluarParcela(humedad, prevision = null) {
+export function evaluarParcela(humedad, prevision = null, umbrales = UMBRALES) {
   if (humedad == null || humedad === '') return { ...SIN_LECTURA };
 
   const valor = Number(humedad);
   if (!Number.isFinite(valor)) return { ...SIN_LECTURA };
 
+  const u = { ...UMBRALES, ...(umbrales ?? {}) };
   const lluvia = Number(prevision?.probabilidadLluvia24h);
   const vaALlover = prevision != null && Number.isFinite(lluvia) && lluvia >= UMBRAL_LLUVIA;
 
-  if (valor < UMBRALES.critico) {
+  if (valor < u.critico) {
     return {
       estado: 'rojo',
       nivel: 'rojo',
       tipo: 'riego',
       mensaje: 'Humedad crítica: riega hoy',
-      causa: `Humedad ${num(valor)} % < umbral ${num(UMBRALES.critico)} % (crítico)`,
+      causa: `Humedad ${num(valor)} % < umbral ${num(u.critico)} % (crítico)`,
     };
   }
 
-  if (valor < UMBRALES.bajo) {
-    const causa = `Humedad ${num(valor)} % entre ${num(UMBRALES.critico)} % y ${num(UMBRALES.bajo)} % (baja)`;
+  if (valor < u.bajo) {
+    const causa = `Humedad ${num(valor)} % entre ${num(u.critico)} % y ${num(u.bajo)} % (baja)`;
     return {
       estado: 'amarillo',
       nivel: 'amarillo',
@@ -60,7 +76,7 @@ export function evaluarParcela(humedad, prevision = null) {
     };
   }
 
-  if (valor <= UMBRALES.alto) {
+  if (valor <= u.alto) {
     return {
       estado: 'verde',
       nivel: null,
@@ -70,13 +86,13 @@ export function evaluarParcela(humedad, prevision = null) {
     };
   }
 
-  if (valor <= UMBRALES.encharcamiento) {
+  if (valor <= u.encharcamiento) {
     return {
       estado: 'amarillo',
       nivel: 'amarillo',
       tipo: 'drenaje',
       mensaje: 'Exceso de agua: evita regar',
-      causa: `Humedad ${num(valor)} % > umbral ${num(UMBRALES.alto)} % (alta)`,
+      causa: `Humedad ${num(valor)} % > umbral ${num(u.alto)} % (alta)`,
     };
   }
 
@@ -85,18 +101,20 @@ export function evaluarParcela(humedad, prevision = null) {
     nivel: 'rojo',
     tipo: 'drenaje',
     mensaje: 'Encharcamiento: revisa el drenaje',
-    causa: `Humedad ${num(valor)} % > umbral ${num(UMBRALES.encharcamiento)} % (encharcamiento)`,
+    causa: `Humedad ${num(valor)} % > umbral ${num(u.encharcamiento)} % (encharcamiento)`,
   };
 }
 
 // ---------------------------------------------------------------------------
-// Persistencia. RLS filtra por auth.uid(); user_id se rellena con el default.
+// Persistencia. Las alertas las crea/resuelve el trigger `on_lectura_inserted`
+// al insertar en `lecturas`; aquí solo se consultan y se cierran manualmente.
+// RLS filtra por auth.uid(); user_id se rellena con el default de la tabla.
 // ---------------------------------------------------------------------------
 
 export async function cargarAlertasActivas() {
   const { data, error } = await supabase
     .from('alertas')
-    .select('id, parcela_id, nivel, tipo, mensaje, causa, estado, created_at, parcelas ( nombre, cultivo )')
+    .select('id, parcela_id, nivel, tipo, mensaje, causa, estado, lectura_id, resuelta_en, created_at, parcelas ( nombre, cultivo )')
     .eq('estado', 'activa')
     .order('created_at', { ascending: false });
 
@@ -104,75 +122,19 @@ export async function cargarAlertasActivas() {
   return data ?? [];
 }
 
-async function actualizarAlertaActiva(parcelaId, evaluacion) {
+async function cambiarEstadoAlerta(id, estado, extra = {}) {
   const { error } = await supabase
     .from('alertas')
-    .update({ nivel: evaluacion.nivel, mensaje: evaluacion.mensaje, causa: evaluacion.causa })
-    .eq('parcela_id', parcelaId)
-    .eq('tipo', evaluacion.tipo)
-    .eq('estado', 'activa');
-
-  if (error) throw error;
-}
-
-/**
- * Aplica el flujo de la sección 6 tras una lectura:
- * verde -> resolver activas; amarillo/rojo -> crear si no hay activa del mismo
- * tipo, o actualizarla si cambió el nivel, el mensaje o la causa.
- */
-export async function sincronizarAlerta(parcela, evaluacion) {
-  if (evaluacion.estado === 'verde') {
-    const { error } = await supabase
-      .from('alertas')
-      .update({ estado: 'resuelta' })
-      .eq('parcela_id', parcela.id)
-      .eq('estado', 'activa');
-    if (error) throw error;
-    return;
-  }
-
-  const { data: activa, error: errorBusqueda } = await supabase
-    .from('alertas')
-    .select('id, nivel, mensaje, causa')
-    .eq('parcela_id', parcela.id)
-    .eq('tipo', evaluacion.tipo)
-    .eq('estado', 'activa')
-    .maybeSingle();
-  if (errorBusqueda) throw errorBusqueda;
-
-  if (activa) {
-    const cambio = activa.nivel !== evaluacion.nivel
-      || activa.mensaje !== evaluacion.mensaje
-      || activa.causa !== evaluacion.causa;
-    if (cambio) await actualizarAlertaActiva(parcela.id, evaluacion);
-    return;
-  }
-
-  const { error: errorInsercion } = await supabase.from('alertas').insert({
-    parcela_id: parcela.id,
-    nivel: evaluacion.nivel,
-    tipo: evaluacion.tipo,
-    mensaje: evaluacion.mensaje,
-    causa: evaluacion.causa,
-  });
-
-  if (!errorInsercion) return;
-  if (errorInsercion.code === '23505') {
-    // Otra pestaña ganó la carrera: el índice parcial impidió el duplicado.
-    await actualizarAlertaActiva(parcela.id, evaluacion);
-    return;
-  }
-  throw errorInsercion;
-}
-
-async function cambiarEstadoAlerta(id, estado) {
-  const { error } = await supabase
-    .from('alertas')
-    .update({ estado })
+    .update({ estado, ...extra })
     .eq('id', id)
     .eq('estado', 'activa');
   if (error) throw error;
 }
 
-export const resolverAlerta = (id) => cambiarEstadoAlerta(id, 'resuelta');
-export const descartarAlerta = (id) => cambiarEstadoAlerta(id, 'descartada');
+export function resolverAlerta(id) {
+  return cambiarEstadoAlerta(id, 'resuelta', { resuelta_en: new Date().toISOString() });
+}
+
+export function descartarAlerta(id) {
+  return cambiarEstadoAlerta(id, 'descartada');
+}
