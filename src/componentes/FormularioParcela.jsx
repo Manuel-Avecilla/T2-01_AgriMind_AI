@@ -1,24 +1,81 @@
 import { useEffect, useRef, useState } from 'react';
-import { evaluarParcela, umbralesDeParcela } from '../datos/alertas.js';
+import { evaluarParcela, UMBRALES } from '../datos/alertas.js';
+import { cargarCultivos } from '../datos/cultivos.js';
 import { actualizarParcela, crearParcela } from '../datos/parcelas.js';
 
 const VACIO = {
   id: '',
   nombre: '',
   cultivo: '',
+  cultivo_id: '',
+  tipo_suelo: '',
   superficie: '',
   humedad: '',
   latitud: '',
   longitud: '',
+  humedad_critica_baja_custom: '',
+  humedad_min_optima_custom: '',
+  humedad_max_optima_custom: '',
+  humedad_critica_alta_custom: '',
   notas: '',
 };
+
+const CAMPOS_UMBRAL = [
+  ['humedad_critica_baja_custom', 'critico', 'Crítico bajo'],
+  ['humedad_min_optima_custom', 'bajo', 'Mínimo óptimo'],
+  ['humedad_max_optima_custom', 'alto', 'Máximo óptimo'],
+  ['humedad_critica_alta_custom', 'encharcamiento', 'Crítico alto'],
+];
+
+function numeroOpcional(valor) {
+  const texto = String(valor ?? '').trim();
+  return texto === '' ? null : Number(texto);
+}
+
+/** Umbrales que ve el usuario en la vista previa: custom > cultivo > históricos. */
+function umbralesDelFormulario(campos, cultivos) {
+  const personalizados = CAMPOS_UMBRAL.map(([campo]) => numeroOpcional(campos[campo]));
+  if (personalizados.every((valor) => valor != null)) {
+    return {
+      critico: personalizados[0],
+      bajo: personalizados[1],
+      alto: personalizados[2],
+      encharcamiento: personalizados[3],
+    };
+  }
+
+  const cultivo = cultivos.find(
+    (item) => item.id === campos.cultivo_id || item.nombre === campos.cultivo,
+  );
+  if (cultivo) {
+    return {
+      critico: Number(cultivo.humedad_critica_baja),
+      bajo: Number(cultivo.humedad_min_optima),
+      alto: Number(cultivo.humedad_max_optima),
+      encharcamiento: Number(cultivo.humedad_critica_alta),
+    };
+  }
+
+  return { ...UMBRALES };
+}
 
 /** Formulario de alta/edición. Se usa dentro de DialogoParcela. */
 export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCarga, recargar }) {
   const [campos, setCampos] = useState(VACIO);
-  const umbrales = umbralesDeParcela(editando);
+  const [cultivos, setCultivos] = useState([]);
+  const [cargandoCultivos, setCargandoCultivos] = useState(true);
+  const [errorCultivos, setErrorCultivos] = useState('');
   const formRef = useRef(null);
   const nombreRef = useRef(null);
+
+  useEffect(() => {
+    let vivo = true;
+    cargarCultivos()
+      .then((datos) => { if (vivo) setCultivos(datos); })
+      .catch((error) => { if (vivo) setErrorCultivos(error.message); })
+      .finally(() => { if (vivo) setCargandoCultivos(false); });
+    return () => { vivo = false; };
+  }, []);
 
   // Se sincroniza solo al cambiar de parcela: recargar el panel mientras se
   // escribe no debe borrar lo que hay en el formulario.
@@ -30,10 +87,16 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
         id: editando.id ?? '',
         nombre: editando.nombre ?? '',
         cultivo: editando.cultivo ?? '',
+        cultivo_id: editando.cultivo_id ?? '',
+        tipo_suelo: editando.tipo_suelo ?? '',
         superficie: editando.superficie_ha == null ? '' : String(editando.superficie_ha),
         humedad: editando.humedad_suelo == null ? '' : String(editando.humedad_suelo),
         latitud: editando.latitud == null ? '' : String(editando.latitud),
         longitud: editando.longitud == null ? '' : String(editando.longitud),
+        humedad_critica_baja_custom: editando.humedad_critica_baja_custom == null ? '' : String(editando.humedad_critica_baja_custom),
+        humedad_min_optima_custom: editando.humedad_min_optima_custom == null ? '' : String(editando.humedad_min_optima_custom),
+        humedad_max_optima_custom: editando.humedad_max_optima_custom == null ? '' : String(editando.humedad_max_optima_custom),
+        humedad_critica_alta_custom: editando.humedad_critica_alta_custom == null ? '' : String(editando.humedad_critica_alta_custom),
         notas: editando.notas ?? '',
       });
     }
@@ -47,20 +110,50 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
     };
   }
 
+  function alCambiarCultivo(evento) {
+    const nombre = evento.target.value;
+    const cultivo = cultivos.find((item) => item.nombre === nombre);
+    setCampos((actual) => ({ ...actual, cultivo: nombre, cultivo_id: cultivo?.id ?? '' }));
+  }
+
+  function validarUmbrales() {
+    const valores = CAMPOS_UMBRAL.map(([campo]) => numeroOpcional(campos[campo]));
+    const rellenos = valores.filter((valor) => valor != null).length;
+    if (rellenos === 0) return null;
+    if (rellenos < CAMPOS_UMBRAL.length) return 'Personaliza los cuatro umbrales o deja todos vacíos.';
+    if (valores.some((valor) => !Number.isFinite(valor) || valor < 0 || valor > 100)) {
+      return 'Los umbrales deben estar entre 0 y 100.';
+    }
+    for (let indice = 1; indice < valores.length; indice += 1) {
+      if (valores[indice] < valores[indice - 1]) {
+        return 'Los umbrales deben ir en orden: crítico bajo, mínimo, máximo y crítico alto.';
+      }
+    }
+    return null;
+  }
+
   function leerCuerpo() {
     const opcional = (valor) => {
       const texto = String(valor).trim();
       return texto === '' ? null : Number(texto);
     };
+    const umbrales = CAMPOS_UMBRAL.map(([campo]) => numeroOpcional(campos[campo]));
+    const personalizados = umbrales.every((valor) => valor != null);
 
+    // El estado lo calcula el trigger con estos mismos umbrales: no se envía.
     return {
       nombre: campos.nombre.trim(),
       cultivo: campos.cultivo.trim(),
+      cultivo_id: campos.cultivo_id || null,
+      tipo_suelo: campos.tipo_suelo || null,
       superficie_ha: Number(campos.superficie),
       humedad_suelo: Number(campos.humedad),
       latitud: opcional(campos.latitud),
       longitud: opcional(campos.longitud),
-      estado: evaluarParcela(campos.humedad, null, umbrales).estado,
+      humedad_critica_baja_custom: personalizados ? umbrales[0] : null,
+      humedad_min_optima_custom: personalizados ? umbrales[1] : null,
+      humedad_max_optima_custom: personalizados ? umbrales[2] : null,
+      humedad_critica_alta_custom: personalizados ? umbrales[3] : null,
       notas: campos.notas.trim(),
     };
   }
@@ -68,6 +161,12 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
   async function guardar(evento) {
     evento.preventDefault();
     if (!formRef.current?.reportValidity()) return;
+
+    const errorUmbrales = validarUmbrales();
+    if (errorUmbrales) {
+      onAvisar(errorUmbrales, true);
+      return;
+    }
 
     const id = campos.id;
     const cuerpo = leerCuerpo();
@@ -87,8 +186,10 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
     onCerrar();
   }
 
-  const texto = aviso.texto || errorCarga;
-  const esError = Boolean(errorCarga) || aviso.esError;
+  const umbrales = umbralesDelFormulario(campos, cultivos);
+  const texto = aviso.texto || errorCarga || errorCultivos;
+  const esError = Boolean(errorCarga || errorCultivos) || aviso.esError;
+  const cultivoActual = cultivos.find((item) => item.nombre === campos.cultivo);
 
   return (
     <form id="form" ref={formRef} noValidate onSubmit={guardar}>
@@ -107,15 +208,30 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
       />
 
       <label htmlFor="cultivo">Cultivo</label>
-      <input
+      <select
         id="cultivo"
-        type="text"
-        maxLength={100}
         required
-        autoComplete="off"
+        disabled={cargandoCultivos}
         value={campos.cultivo}
-        onChange={alCambiar('cultivo')}
-      />
+        onChange={alCambiarCultivo}
+      >
+        <option value="">{cargandoCultivos ? 'Cargando cultivos…' : 'Selecciona un cultivo'}</option>
+        {!cultivoActual && campos.cultivo && (
+          <option value={campos.cultivo}>{campos.cultivo} (personalizado)</option>
+        )}
+        {cultivos.map((cultivo) => (
+          <option key={cultivo.id} value={cultivo.nombre}>{cultivo.nombre}</option>
+        ))}
+      </select>
+
+      <label htmlFor="tipo-suelo">Tipo de suelo (opcional)</label>
+      <select id="tipo-suelo" value={campos.tipo_suelo} onChange={alCambiar('tipo_suelo')}>
+        <option value="">Sin especificar</option>
+        <option value="arenoso">Arenoso</option>
+        <option value="franco">Franco</option>
+        <option value="arcilloso">Arcilloso</option>
+        <option value="limoso">Limoso</option>
+      </select>
 
       <div className="fila">
         <div>
@@ -144,6 +260,31 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
           />
         </div>
       </div>
+
+      <fieldset className="grupo">
+        <legend>Umbrales de humedad (opcional)</legend>
+        <div className="fila">
+          {CAMPOS_UMBRAL.map(([campo, , etiqueta]) => (
+            <div key={campo}>
+              <label htmlFor={campo}>{etiqueta} (%)</label>
+              <input
+                id={campo}
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                value={campos[campo]}
+                onChange={alCambiar(campo)}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="ayuda">
+          Deja los cuatro vacíos para usar los del cultivo
+          {cultivoActual ? ` (${umbrales.critico} / ${umbrales.bajo} / ${umbrales.alto} / ${umbrales.encharcamiento} %)` : ''}.
+          Si los personalizas, rellena los cuatro en orden ascendente.
+        </p>
+      </fieldset>
 
       <fieldset className="grupo">
         <legend>Ubicación (opcional)</legend>
@@ -180,13 +321,13 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
         <p className="ayuda">Usa punto decimal. La ubicación permitirá consultar el tiempo de cada parcela.</p>
       </fieldset>
 
-      <label htmlFor="estado">Estado (calculado)</label>
+      <label htmlFor="estado">Estado (vista previa)</label>
       <select id="estado" disabled value={evaluarParcela(campos.humedad, null, umbrales).estado} onChange={() => {}}>
         <option value="verde">Verde: todo en orden</option>
         <option value="amarillo">Amarillo: vigilar</option>
         <option value="rojo">Rojo: actuar ya</option>
       </select>
-      <p className="ayuda">El semáforo se calcula solo con la humedad de cada lectura.</p>
+      <p className="ayuda">La base de datos recalcula el semáforo al guardar, con los umbrales efectivos de la parcela.</p>
 
       <label htmlFor="notas">Notas</label>
       <textarea id="notas" rows="3" value={campos.notas} onChange={alCambiar('notas')}></textarea>
