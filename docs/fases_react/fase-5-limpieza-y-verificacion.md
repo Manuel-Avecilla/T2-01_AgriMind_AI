@@ -21,4 +21,4 @@
 
 Si se sigue el estilo de trabajo de `AGENTS.md`, cada fase puede cerrarse con su propio commit; esta última incluye el cambio de dependencias y la eliminación de archivos.
 
-**Volver al índice:** [Fase 1 · Base React](./fase-1-base-react.md).
+**Anterior:** [Fase 4 · Lecturas, gráfica y CSV](./fase-4-lecturas-grafico-csv.md) · **Siguiente:** [Fase 6 · Mapa interactivo](./fase-6-mapa.md).

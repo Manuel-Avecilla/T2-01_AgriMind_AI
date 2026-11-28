@@ -6,12 +6,13 @@ AgriMind AI es una aplicación web donde cada agricultor gestiona sus parcelas, 
 
 Proyecto **T2-01 · Desarrollo de una aplicación web con herramientas de inteligencia artificial**. Repositorio: <https://github.com/Manuel-Avecilla/T2-01_AgriMind_AI>.
 
-> **Estado:** versión 2.0.0, migrada a **React**. El plan original ([`docs/PLAN_MIGRACION_VERCEL_SUPABASE.md`](docs/PLAN_MIGRACION_VERCEL_SUPABASE.md)) y parte de [`AGENTS.md`](AGENTS.md) describen el stack anterior (JavaScript vanilla); la migración a React está documentada en [`docs/fases_react/`](docs/fases_react/) y el código vigente es `package.json` + `src/`. Faltan la Fase 6 (clima) y la Fase 7 (extras opcionales).
+> **Estado:** versión 2.0.0, migrada a **React**. El plan original ([`docs/PLAN_MIGRACION_VERCEL_SUPABASE.md`](docs/PLAN_MIGRACION_VERCEL_SUPABASE.md)) y parte de [`AGENTS.md`](AGENTS.md) describen el stack anterior (JavaScript vanilla); la migración a React está documentada en [`docs/fases_react/`](docs/fases_react/) (fases 1-6) y el código vigente es `package.json` + `src/`. Siguen pendientes la previsión de clima y los extras opcionales.
 
 ## Funcionalidades
 
 - **Acceso:** registro con nombre, login con correo/contraseña y botón de Google (requiere habilitar el proveedor en Supabase), cierre de sesión y nombre del perfil en la cabecera. Mensajes de error traducidos y cuenta atrás de 60 s cuando Supabase devuelve un *rate limit*.
 - **Parcelas:** alta, edición y borrado con confirmación; nombre, cultivo, superficie (ha), coordenadas opcionales, humedad y notas. El semáforo se calcula solo a partir de la humedad.
+- **Mapa interactivo:** ruta `#/mapa` solo para usuarios con sesión. Capa satélite EOX Sentinel-2 cloudless por defecto y capa normal de OpenStreetMap, sin claves de pago. Permite dibujar rectángulos o polígonos con Leaflet + Geoman, elegir color por parcela (relleno con opacidad fija), ver etiquetas con el nombre, navegar desde un listado flotante y editar o borrar desde una ficha. La geometría se guarda como GeoJSON y su centroide actualiza latitud/longitud. Las parcelas de ejemplo no se dibujan hasta que se ubiquen.
 - **Datos de demo:** botón «Cargar parcelas de ejemplo» que inserta 3 parcelas (verde/amarillo/rojo) desde `src/datos/datosEjemplo.js`, nunca desde SQL.
 - **Lecturas:** registro de humedad (0–100 %), pH opcional (0–14) y fecha/hora; historial de hasta 100 lecturas ordenadas por fecha, con estadísticas de última, mínima y máxima.
 - **Gráfica:** evolución de la humedad con Chart.js, franjas de color por umbral, escala 0–100 % y *tooltip* con el pH. Chart.js se carga de forma diferida (`import()`).
@@ -29,6 +30,7 @@ Proyecto **T2-01 · Desarrollo de una aplicación web con herramientas de inteli
 | Build / dev server | **Vite 7** (sin `vercel.json`: Vercel detecta Vite automáticamente) |
 | Auth y base de datos | **Supabase** (Postgres + Auth + RLS) mediante `@supabase/supabase-js` v2 |
 | Gráficas | **Chart.js 4** |
+| Mapas | **Leaflet 1.9.4** + **@geoman-io/leaflet-geoman-free 2.20.8**; capas EOX Sentinel-2 cloudless y OpenStreetMap, sin claves de API |
 | Tipografía | `@fontsource-variable/public-sans` |
 | Despliegue | **Vercel** (plan Hobby). No hay servidor propio ni endpoints `/api/*` |
 | Entorno de desarrollo | pnpm 9.15.9, OpenCode con MCPs y skills (ver sección correspondiente) |
@@ -84,7 +86,7 @@ No hay scripts de test, lint, formatter ni typecheck.
 index.html                  # única página; carga /src/main.jsx
 src/
 ├── main.jsx                # montaje de React (createRoot)
-├── App.jsx                 # compone sesión, ruta, panel, cabecera y pie
+├── App.jsx                 # compone sesión, ruta, panel, mapa, cabecera y pie
 ├── supabaseClient.js       # createClient con variables VITE_*
 ├── styles.css              # Tailwind 4 + tokens de marca
 ├── hooks/
@@ -99,6 +101,8 @@ src/
 │   ├── FormularioParcela.jsx / ListaParcelas.jsx
 │   ├── Dialogo.jsx / DialogoParcela.jsx / DialogoMedir.jsx / DialogoHistorial.jsx
 │   ├── GraficoHumedad.jsx  # Chart.js con franjas de umbral
+│   ├── Mapa.jsx            # capas, dibujo Geoman, selección y ficha
+│   ├── ListaParcelasMapa.jsx / FichaParcelaMapa.jsx
 │   ├── Cabecera.jsx / Pie.jsx / Inicio.jsx / Privacidad.jsx / Logo.jsx
 │   ├── navegacion.js / enlaces.js
 └── datos/                  # capa de datos: solo supabase-js, sin DOM
@@ -107,7 +111,8 @@ src/
     ├── lecturas.js         # historial y guardado de lecturas
     ├── alertas.js          # semáforo, UMBRALES y ciclo de alertas
     ├── csv.js              # exportación compatible con Excel en español
-    └── datosEjemplo.js     # parcelas del botón de demo
+    ├── datosEjemplo.js     # parcelas del botón de demo
+    └── geometria.js        # validación GeoJSON, color y centroide (sin DOM)
 public/agrimind_logo.svg    # logotipo
 supabase/schema.sql         # esquema + RLS + perfil automático
 docs/                       # informe técnico, plan por fases y herramientas de IA
@@ -119,10 +124,11 @@ No existen `server.js`, `Dockerfile`, `docker-compose.yml`, `db/` ni endpoints `
 
 ## Arquitectura y rutas
 
-- **Rutas por hash** ([`src/hooks/useRuta.js`](src/hooks/useRuta.js)): `#/inicio`, `#/acceso`, `#/panel`, `#/privacidad` y `#/acceso?tab=registro`. Sin sesión, `#/panel` redirige a acceso; con sesión, acceso redirige a panel. Privacidad es pública. Se actualizan `document.title`, el foco del título y un anuncio `aria-live`.
+- **Rutas por hash** ([`src/hooks/useRuta.js`](src/hooks/useRuta.js)): `#/inicio`, `#/acceso`, `#/panel`, `#/mapa`, `#/privacidad` y `#/acceso?tab=registro`. Sin sesión, `#/panel` y `#/mapa` redirigen a acceso; con sesión, acceso redirige a panel. Privacidad es pública. Se actualizan `document.title`, el foco del título y un anuncio `aria-live`.
 - **Sesión** ([`src/hooks/useSesion.js`](src/hooks/useSesion.js)): se resuelve con `getSession()` antes de pintar para evitar parpadeo, se ignora el `INITIAL_SESSION` posterior del listener y los cambios se serializan en una cola. Mientras no se conozca, `App.jsx` muestra una pantalla de arranque.
 - **Datos** ([`src/datos/`](src/datos/)): única capa de acceso a Supabase; las vistas solo reciben props. `usePanel` carga parcelas y alertas con `Promise.allSettled` y expone `recargar()` tras cada cambio.
-- **Tablas:** `profiles`, `parcelas`, `lecturas` y `alertas`, filtradas por `auth.uid()` mediante RLS. `lecturas` y `alertas` comprueban además que la parcela referenciada pertenece al usuario.
+- **Mapa** ([`src/componentes/Mapa.jsx`](src/componentes/Mapa.jsx)): se monta solo en `#/mapa`, inicializa Leaflet con `useEffect` y refs, carga Geoman de forma dinámica (bundle UMD que espera `window.L`) y limpia mapa y listeners al salir. El formulario global `DialogoParcela` pasa a ser un panel lateral en esta vista, sin bloquear el dibujo.
+- **Tablas:** `profiles`, `parcelas`, `lecturas` y `alertas`, filtradas por `auth.uid()` mediante RLS. `parcelas` guarda la geometría GeoJSON en `geometria jsonb` y el identificativo en `color text`, ambos con constraints; `lecturas` y `alertas` comprueban además que la parcela referenciada pertenece al usuario.
 
 ### Semáforo y alertas
 
@@ -140,7 +146,7 @@ Si cambias los umbrales, actualiza también los tokens de color de `src/styles.c
 
 **Flujo al guardar una lectura** ([`src/datos/lecturas.js`](src/datos/lecturas.js)): insert en `lecturas` → update de `humedad_suelo`/`estado` en `parcelas` → `sincronizarAlerta()`. Existe un índice único parcial `(parcela_id, tipo) where estado = 'activa'` que evita duplicados por doble clic o pestañas concurrentes; el código gestiona el error `23505` actualizando la alerta existente. **No eliminar** esa red de seguridad.
 
-`evaluarParcela` ya acepta `prevision.probabilidadLluvia24h` (lluvia ≥ 60 % cambia el mensaje de humedad baja por «Espera a la lluvia prevista»), pero la Fase 6 aún no está implementada: no existe `src/clima.js`.
+`evaluarParcela` ya acepta `prevision.probabilidadLluvia24h` (lluvia ≥ 60 % cambia el mensaje de humedad baja por «Espera a la lluvia prevista»), pero la integración con Open-Meteo sigue pendiente: no existe `src/clima.js`.
 
 ## Despliegue en Vercel
 
@@ -165,8 +171,8 @@ Entorno de desarrollo: [`opencode.json`](opencode.json) configura el plugin **Dy
 
 ## Trabajo futuro
 
-- **Fase 6:** previsión de Open-Meteo (temperatura y probabilidad de lluvia a 3 días) y recomendación de riego por parcela (`src/clima.js`, aún no existe).
-- **Fase 7 (elegir una):** asistente IA con clave en Vercel (sin prefijo `VITE_`), mapa con Leaflet + OpenStreetMap o consulta por voz con Web Speech API.
-- Fuera de alcance: pasarela de pago, sensores IoT reales, imágenes Sentinel, CNN, aprendizaje por refuerzo, cooperativas multiusuario, app móvil nativa y modo sin conexión.
+- **Clima:** previsión de Open-Meteo (temperatura y probabilidad de lluvia a 3 días) y recomendación de riego por parcela (`src/clima.js`, aún no existe).
+- **Extras opcionales (elegir uno):** asistente IA con clave en Vercel (sin prefijo `VITE_`) o consulta por voz con Web Speech API.
+- Fuera de alcance: pasarela de pago, sensores IoT reales, procesado propio de imágenes Sentinel, CNN, aprendizaje por refuerzo, cooperativas multiusuario, app móvil nativa y modo sin conexión.
 
 Las reglas para agentes que trabajen en este repositorio están en [`AGENTS.md`](AGENTS.md).
