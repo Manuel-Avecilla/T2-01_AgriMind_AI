@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { evaluarParcela } from '../datos/alertas.js';
+import { evaluarParcela, umbralesDeParcela } from '../datos/alertas.js';
 import { actualizarParcela, crearParcela } from '../datos/parcelas.js';
 
 const VACIO = {
@@ -16,6 +16,7 @@ const VACIO = {
 /** Formulario de alta/edición. Se usa dentro de DialogoParcela. */
 export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCarga, recargar }) {
   const [campos, setCampos] = useState(VACIO);
+  const umbrales = umbralesDeParcela(editando);
   const formRef = useRef(null);
   const nombreRef = useRef(null);
 
@@ -59,7 +60,7 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
       humedad_suelo: Number(campos.humedad),
       latitud: opcional(campos.latitud),
       longitud: opcional(campos.longitud),
-      estado: evaluarParcela(campos.humedad).estado,
+      estado: evaluarParcela(campos.humedad, null, umbrales).estado,
       notas: campos.notas.trim(),
     };
   }
@@ -180,7 +181,7 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
       </fieldset>
 
       <label htmlFor="estado">Estado (calculado)</label>
-      <select id="estado" disabled value={evaluarParcela(campos.humedad).estado} onChange={() => {}}>
+      <select id="estado" disabled value={evaluarParcela(campos.humedad, null, umbrales).estado} onChange={() => {}}>
         <option value="verde">Verde: todo en orden</option>
         <option value="amarillo">Amarillo: vigilar</option>
         <option value="rojo">Rojo: actuar ya</option>

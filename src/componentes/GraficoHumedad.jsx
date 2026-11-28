@@ -7,37 +7,40 @@ const formatoFecha = new Intl.DateTimeFormat('es-ES', {
 });
 
 // Las franjas de umbral convierten la curva en el propio semáforo, sin plugin externo.
-const bandasUmbral = {
-  id: 'bandasUmbral',
-  beforeDatasetsDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    if (!chartArea || !scales?.y) return;
+// Se construyen por parcela: las bandas pueden ser distintas si hay umbrales custom.
+function crearBandasUmbral(umbrales) {
+  return {
+    id: 'bandasUmbral',
+    beforeDatasetsDraw(chart) {
+      const { ctx, chartArea, scales } = chart;
+      if (!chartArea || !scales?.y) return;
 
-    const franjas = [
-      [0, UMBRALES.critico, 'rgba(214, 69, 69, 0.10)'],
-      [UMBRALES.critico, UMBRALES.bajo, 'rgba(224, 161, 0, 0.10)'],
-      [UMBRALES.bajo, UMBRALES.alto, 'rgba(31, 157, 99, 0.10)'],
-      [UMBRALES.alto, UMBRALES.encharcamiento, 'rgba(224, 161, 0, 0.10)'],
-      [UMBRALES.encharcamiento, 100, 'rgba(214, 69, 69, 0.10)'],
-    ];
+      const franjas = [
+        [0, umbrales.critico, 'rgba(214, 69, 69, 0.10)'],
+        [umbrales.critico, umbrales.bajo, 'rgba(224, 161, 0, 0.10)'],
+        [umbrales.bajo, umbrales.alto, 'rgba(31, 157, 99, 0.10)'],
+        [umbrales.alto, umbrales.encharcamiento, 'rgba(224, 161, 0, 0.10)'],
+        [umbrales.encharcamiento, 100, 'rgba(214, 69, 69, 0.10)'],
+      ];
 
-    ctx.save();
-    for (const [desde, hasta, color] of franjas) {
-      const yArriba = scales.y.getPixelForValue(hasta);
-      const yAbajo = scales.y.getPixelForValue(desde);
-      ctx.fillStyle = color;
-      ctx.fillRect(
-        chartArea.left,
-        Math.min(yArriba, yAbajo),
-        chartArea.right - chartArea.left,
-        Math.abs(yAbajo - yArriba)
-      );
-    }
-    ctx.restore();
-  },
-};
+      ctx.save();
+      for (const [desde, hasta, color] of franjas) {
+        const yArriba = scales.y.getPixelForValue(hasta);
+        const yAbajo = scales.y.getPixelForValue(desde);
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          chartArea.left,
+          Math.min(yArriba, yAbajo),
+          chartArea.right - chartArea.left,
+          Math.abs(yAbajo - yArriba)
+        );
+      }
+      ctx.restore();
+    },
+  };
+}
 
-export function GraficoHumedad({ lecturas }) {
+export function GraficoHumedad({ lecturas, umbrales = UMBRALES }) {
   const lienzoRef = useRef(null);
   const graficoRef = useRef(null);
 
@@ -66,7 +69,9 @@ export function GraficoHumedad({ lecturas }) {
             borderColor: '#1f9d63',
             backgroundColor: 'rgba(31, 157, 99, 0.12)',
             pointBackgroundColor: lecturas.map(
-              (lectura) => COLORES_ESTADO[evaluarParcela(lectura.humedad_suelo).estado]
+              (lectura) => COLORES_ESTADO[
+                evaluarParcela(lectura.humedad_suelo, null, umbrales).estado
+              ]
             ),
             pointBorderColor: '#ffffff',
             pointBorderWidth: 1.5,
@@ -99,7 +104,7 @@ export function GraficoHumedad({ lecturas }) {
             },
           },
         },
-        plugins: [bandasUmbral],
+        plugins: [crearBandasUmbral(umbrales)],
       });
     })();
 
@@ -108,7 +113,7 @@ export function GraficoHumedad({ lecturas }) {
       graficoRef.current?.destroy();
       graficoRef.current = null;
     };
-  }, [lecturas]);
+  }, [lecturas, umbrales]);
 
   return (
     <canvas

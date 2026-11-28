@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { umbralesDeParcela } from '../datos/alertas.js';
 import { exportarLecturas } from '../datos/csv.js';
 import { cargarHistorial } from '../datos/lecturas.js';
 import { Dialogo } from './Dialogo.jsx';
@@ -11,6 +12,13 @@ export function DialogoHistorial({ parcela, onCerrar }) {
   const vivoRef = useRef(true);
   const [lecturas, setLecturas] = useState([]);
   const [mensaje, setMensaje] = useState({ texto: '', esError: false });
+
+  const umbrales = useMemo(() => umbralesDeParcela(parcela), [
+    parcela.humedad_critica_baja_efectiva,
+    parcela.humedad_min_optima_efectiva,
+    parcela.humedad_max_optima_efectiva,
+    parcela.humedad_critica_alta_efectiva,
+  ]);
 
   useEffect(() => () => { vivoRef.current = false; }, []);
 
@@ -55,7 +63,7 @@ export function DialogoHistorial({ parcela, onCerrar }) {
             type="button"
             id="btn-exportar-csv"
             className="btn secundario pequeno"
-            onClick={() => exportarLecturas(parcela, lecturas)}
+            onClick={() => exportarLecturas(parcela, lecturas, umbrales)}
             disabled={lecturas.length === 0}
           >
             Exportar CSV
@@ -63,7 +71,7 @@ export function DialogoHistorial({ parcela, onCerrar }) {
         </div>
 
         <div className="grafico-caja">
-          <GraficoHumedad lecturas={lecturas} />
+          <GraficoHumedad lecturas={lecturas} umbrales={umbrales} />
         </div>
         <p id="grafico-vacio" className="vacio" hidden={lecturas.length > 0}>
           Aún no hay lecturas. Registra la primera para ver la evolución.

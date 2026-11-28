@@ -40,7 +40,7 @@ export function Privacidad({ visible }) {
 
           <Apartado titulo="Para qué usamos la información">
             <p>Para mostrar el panel, dibujar el historial de humedad, exportar tus datos a CSV y avisarte cuando una parcela necesita atención.</p>
-            <p>El semáforo se calcula en tu navegador a partir de la humedad; la aplicación no decide automáticamente cuándo regar.</p>
+            <p>El semáforo se calcula en la base de datos al guardar cada lectura; la aplicación no decide automáticamente cuándo regar.</p>
           </Apartado>
 
           <Apartado titulo="Con quién se comparten">

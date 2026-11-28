@@ -2,7 +2,7 @@
 
 /* ---------------------------------------------------------------------------
    Tokens de marca (AgriMind AI). Los tres colores del semáforo se mantienen
-   idénticos a los de COLORES_ESTADO y bandasUmbral en lecturas.js.
+   idénticos a los de COLORES_ESTADO y crearBandasUmbral en GraficoHumedad.jsx.
 --------------------------------------------------------------------------- */
 @theme {
   --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

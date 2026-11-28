@@ -1,6 +1,6 @@
 // CSV compatible con Excel en español: BOM, separador ';' y comillas dobles.
 
-import { evaluarParcela } from './alertas.js';
+import { evaluarParcela, umbralesDeParcela } from './alertas.js';
 
 export function nombreArchivo(nombre) {
   return nombre.toLowerCase()
@@ -41,14 +41,15 @@ export function exportarParcelas(parcelas) {
   );
 }
 
-export function exportarLecturas(parcela, lecturas) {
+export function exportarLecturas(parcela, lecturas, umbrales) {
+  const efectivos = umbrales ?? umbralesDeParcela(parcela);
   descargarCsv(
     ['fecha', 'humedad_suelo_%', 'ph', 'estado'],
     lecturas.map((lectura) => [
       lectura.medido_en,
       lectura.humedad_suelo,
       lectura.ph ?? '',
-      evaluarParcela(lectura.humedad_suelo).estado,
+      evaluarParcela(lectura.humedad_suelo, null, efectivos).estado,
     ]),
     `lecturas-${nombreArchivo(parcela.nombre)}`
   );
