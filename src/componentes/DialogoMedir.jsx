@@ -16,6 +16,9 @@ export function DialogoMedir({ parcela, onCerrar, onCambio }) {
   const [humedad, setHumedad] = useState('');
   const [ph, setPh] = useState('');
   const [fecha, setFecha] = useState('');
+  const [profundidad, setProfundidad] = useState('30');
+  const [temperatura, setTemperatura] = useState('');
+  const [origen, setOrigen] = useState('manual');
   const [mensaje, setMensaje] = useState({ texto: '', esError: false });
   const [guardando, setGuardando] = useState(false);
 
@@ -25,6 +28,9 @@ export function DialogoMedir({ parcela, onCerrar, onCambio }) {
     setHumedad(parcela.humedad_suelo == null ? '' : String(parcela.humedad_suelo));
     setPh('');
     setFecha(ahoraLocal());
+    setProfundidad('30');
+    setTemperatura('');
+    setOrigen('manual');
     setMensaje({ texto: '', esError: false });
   }, [parcela.id]);
 
@@ -44,6 +50,9 @@ export function DialogoMedir({ parcela, onCerrar, onCambio }) {
         humedad: Number(humedad),
         ph: ph.trim() === '' ? null : Number(ph.trim()),
         medidoEn,
+        profundidadCm: profundidad.trim() === '' ? null : Number(profundidad),
+        temperaturaSuelo: temperatura.trim() === '' ? null : Number(temperatura),
+        origen,
       });
 
       await onCambio();
@@ -52,7 +61,7 @@ export function DialogoMedir({ parcela, onCerrar, onCambio }) {
     } catch (error) {
       setMensaje({ texto: error.message, esError: true });
       setGuardando(false);
-      // Puede haberse guardado la lectura pero fallado el update: sincronizar UI.
+      // Si el insert llegó a la BD, el trigger ya dejó la parcela coherente.
       await onCambio().catch(() => {});
     }
   }
@@ -95,6 +104,41 @@ export function DialogoMedir({ parcela, onCerrar, onCambio }) {
             />
           </div>
         </div>
+
+        <fieldset className="grupo">
+          <legend>Detalles de la medición (opcional)</legend>
+          <div className="fila">
+            <div>
+              <label htmlFor="lectura-profundidad">Profundidad (cm)</label>
+              <input
+                id="lectura-profundidad"
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={profundidad}
+                onChange={(evento) => setProfundidad(evento.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="lectura-temperatura">Temperatura del suelo (°C)</label>
+              <input
+                id="lectura-temperatura"
+                type="number"
+                step="0.1"
+                inputMode="decimal"
+                value={temperatura}
+                onChange={(evento) => setTemperatura(evento.target.value)}
+              />
+            </div>
+          </div>
+          <label htmlFor="lectura-origen">Origen</label>
+          <select id="lectura-origen" value={origen} onChange={(evento) => setOrigen(evento.target.value)}>
+            <option value="manual">Manual</option>
+            <option value="sensor">Sensor</option>
+            <option value="importacion">Importación</option>
+          </select>
+        </fieldset>
 
         <label htmlFor="lectura-fecha">Fecha y hora de la medición</label>
         <input
