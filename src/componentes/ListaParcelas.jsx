@@ -201,7 +201,7 @@ export function ListaParcelas({
                   </td>
                   <td className="notas" data-label="Notas">{parcela.notas ?? ''}</td>
                   <td className="botones" data-label="Acciones">
-                    <div className="flex flex-wrap items-center gap-2" data-acciones-parcela>
+                    <div className="acciones-celda" data-acciones-parcela>
                       <button
                         type="button"
                         className="btn secundario pequeno icono"

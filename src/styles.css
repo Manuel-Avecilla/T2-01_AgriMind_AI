@@ -221,7 +221,10 @@
     @apply max-w-[20ch] text-sm text-tinta-suave;
   }
   td.botones {
-    @apply flex flex-wrap gap-2 whitespace-nowrap;
+    @apply whitespace-nowrap;
+  }
+  .acciones-celda {
+    @apply flex flex-wrap items-center justify-end gap-2;
   }
   tbody tr:nth-child(even) {
     @apply bg-esmeralda-cebra;
@@ -372,6 +375,9 @@
   }
   td.botones {
     @apply mt-2 w-full flex-wrap justify-start gap-2 border-t border-borde pt-3;
+  }
+  .acciones-celda {
+    @apply justify-start;
   }
   td.botones .btn {
     @apply min-h-11 flex-auto;
