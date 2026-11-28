@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { evaluarParcela, UMBRALES } from '../datos/alertas.js';
 import { cargarCultivos } from '../datos/cultivos.js';
+import {
+  COLOR_POR_DEFECTO,
+  centroideDePolygon,
+  colorSeguro,
+  colorValido,
+  esGeometriaValida,
+  mismoGeoJSON,
+} from '../datos/geometria.js';
 import { actualizarParcela, crearParcela } from '../datos/parcelas.js';
 
 const VACIO = {
@@ -18,7 +26,12 @@ const VACIO = {
   humedad_max_optima_custom: '',
   humedad_critica_alta_custom: '',
   notas: '',
+  color: '',
 };
+
+function camposIniciales(modoMapa) {
+  return { ...VACIO, color: modoMapa ? COLOR_POR_DEFECTO : '' };
+}
 
 const CAMPOS_UMBRAL = [
   ['humedad_critica_baja_custom', 'critico', 'Crítico bajo'],
@@ -60,8 +73,22 @@ function umbralesDelFormulario(campos, cultivos) {
 }
 
 /** Formulario de alta/edición. Se usa dentro de DialogoParcela. */
-export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCarga, recargar }) {
-  const [campos, setCampos] = useState(VACIO);
+export function FormularioParcela({
+  editando,
+  onCerrar,
+  aviso,
+  onAvisar,
+  errorCarga,
+  recargar,
+  geometria,
+  color,
+  modoMapa = false,
+  onRedibujar,
+}) {
+  const usoMapa = Boolean(modoMapa);
+  const geometriaActual = geometria !== undefined ? geometria : (editando?.geometria ?? null);
+  const colorInicial = color !== undefined ? color : editando?.color;
+  const [campos, setCampos] = useState(() => camposIniciales(usoMapa));
   const [cultivos, setCultivos] = useState([]);
   const [cargandoCultivos, setCargandoCultivos] = useState(true);
   const [errorCultivos, setErrorCultivos] = useState('');
@@ -81,10 +108,11 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
   // escribe no debe borrar lo que hay en el formulario.
   useEffect(() => {
     if (!editando) {
-      setCampos(VACIO);
+      setCampos(camposIniciales(usoMapa));
     } else {
       setCampos({
         id: editando.id ?? '',
+        color: colorSeguro(colorInicial),
         nombre: editando.nombre ?? '',
         cultivo: editando.cultivo ?? '',
         cultivo_id: editando.cultivo_id ?? '',
@@ -101,7 +129,7 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
       });
     }
     nombreRef.current?.focus({ preventScroll: true });
-  }, [editando?.id]);
+  }, [editando?.id, usoMapa]);
 
   function alCambiar(campo) {
     return (evento) => {
@@ -155,6 +183,7 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
       humedad_max_optima_custom: personalizados ? umbrales[2] : null,
       humedad_critica_alta_custom: personalizados ? umbrales[3] : null,
       notas: campos.notas.trim(),
+      color: colorSeguro(campos.color),
     };
   }
 
@@ -168,8 +197,34 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
       return;
     }
 
+    if (usoMapa && !esGeometriaValida(geometriaActual)) {
+      onAvisar('Dibuja el perímetro de la parcela en el mapa antes de guardar.', true);
+      return;
+    }
+
     const id = campos.id;
     const cuerpo = leerCuerpo();
+    if (usoMapa) {
+      if (!colorValido(cuerpo.color)) {
+        onAvisar('Elige un color válido para la parcela.', true);
+        return;
+      }
+      cuerpo.geometria = geometriaActual;
+
+      const geometriaOriginal = editando?.geometria ?? null;
+      if (mismoGeoJSON(geometriaActual, geometriaOriginal)) {
+        // Sin cambios en el dibujo se conservan las coordenadas previas, aunque
+        // fueran introducidas a mano antes de existir el mapa.
+        cuerpo.latitud = editando?.latitud == null ? null : Number(editando.latitud);
+        cuerpo.longitud = editando?.longitud == null ? null : Number(editando.longitud);
+      } else {
+        const centro = centroideDePolygon(geometriaActual);
+        if (centro) {
+          cuerpo.latitud = centro.latitud;
+          cuerpo.longitud = centro.longitud;
+        }
+      }
+    }
     try {
       if (id) await actualizarParcela(id, cuerpo);
       else await crearParcela(cuerpo);
@@ -190,6 +245,9 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
   const texto = aviso.texto || errorCarga || errorCultivos;
   const esError = Boolean(errorCarga || errorCultivos) || aviso.esError;
   const cultivoActual = cultivos.find((item) => item.nombre === campos.cultivo);
+  const centroide = usoMapa && esGeometriaValida(geometriaActual)
+    ? centroideDePolygon(geometriaActual)
+    : null;
 
   return (
     <form id="form" ref={formRef} noValidate onSubmit={guardar}>
@@ -261,6 +319,20 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
         </div>
       </div>
 
+      <div className="campo-color">
+        <label htmlFor="color">Color identificativo</label>
+        <div className="campo-color-control">
+          <input
+            id="color"
+            type="color"
+            value={campos.color || COLOR_POR_DEFECTO}
+            onChange={alCambiar('color')}
+          />
+          <span className="campo-color-valor">{colorSeguro(campos.color).toUpperCase()}</span>
+        </div>
+        <p className="ayuda">El relleno mantiene una transparencia fija para que se distinga el terreno.</p>
+      </div>
+
       <fieldset className="grupo">
         <legend>Umbrales de humedad (opcional)</legend>
         <div className="fila">
@@ -286,40 +358,56 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
         </p>
       </fieldset>
 
-      <fieldset className="grupo">
-        <legend>Ubicación (opcional)</legend>
-        <div className="fila">
-          <div>
-            <label htmlFor="latitud">Latitud</label>
-            <input
-              id="latitud"
-              type="number"
-              min="-90"
-              max="90"
-              step="any"
-              inputMode="decimal"
-              placeholder="37.7694"
-              value={campos.latitud}
-              onChange={alCambiar('latitud')}
-            />
+      {usoMapa ? (
+        <fieldset className="grupo">
+          <legend>Ubicación en el mapa</legend>
+          <p className="ayuda">
+            {centroide
+              ? `Centro de la forma: ${centroide.latitud}, ${centroide.longitud}. Se guardará como ubicación de la parcela.`
+              : 'Dibuja el perímetro sobre el mapa. La ubicación se calculará automáticamente a partir de la forma.'}
+          </p>
+          {typeof onRedibujar === 'function' && (
+            <button type="button" className="btn secundario pequeno mt-2" onClick={onRedibujar}>
+              Volver a dibujar
+            </button>
+          )}
+        </fieldset>
+      ) : (
+        <fieldset className="grupo">
+          <legend>Ubicación (opcional)</legend>
+          <div className="fila">
+            <div>
+              <label htmlFor="latitud">Latitud</label>
+              <input
+                id="latitud"
+                type="number"
+                min="-90"
+                max="90"
+                step="any"
+                inputMode="decimal"
+                placeholder="37.7694"
+                value={campos.latitud}
+                onChange={alCambiar('latitud')}
+              />
+            </div>
+            <div>
+              <label htmlFor="longitud">Longitud</label>
+              <input
+                id="longitud"
+                type="number"
+                min="-180"
+                max="180"
+                step="any"
+                inputMode="decimal"
+                placeholder="-3.7904"
+                value={campos.longitud}
+                onChange={alCambiar('longitud')}
+              />
+            </div>
           </div>
-          <div>
-            <label htmlFor="longitud">Longitud</label>
-            <input
-              id="longitud"
-              type="number"
-              min="-180"
-              max="180"
-              step="any"
-              inputMode="decimal"
-              placeholder="-3.7904"
-              value={campos.longitud}
-              onChange={alCambiar('longitud')}
-            />
-          </div>
-        </div>
-        <p className="ayuda">Usa punto decimal. La ubicación permitirá consultar el tiempo de cada parcela.</p>
-      </fieldset>
+          <p className="ayuda">Usa punto decimal. La ubicación permitirá consultar el tiempo de cada parcela.</p>
+        </fieldset>
+      )}
 
       <label htmlFor="estado">Estado (vista previa)</label>
       <select id="estado" disabled value={evaluarParcela(campos.humedad, null, umbrales).estado} onChange={() => {}}>
@@ -336,7 +424,7 @@ export function FormularioParcela({ editando, onCerrar, aviso, onAvisar, errorCa
 
       <div className="acciones mt-3">
         <button type="submit" id="btn-guardar" className="btn primario w-full sm:w-auto">
-          {editando ? 'Guardar cambios' : 'Añadir parcela'}
+          {editando ? 'Guardar cambios' : usoMapa ? 'Guardar parcela' : 'Añadir parcela'}
         </button>
         <button type="button" id="btn-cancelar" className="btn secundario w-full sm:w-auto" onClick={cancelar}>
           Cancelar
