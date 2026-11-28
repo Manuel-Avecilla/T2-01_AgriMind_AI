@@ -333,6 +333,92 @@
     outline: 2px solid var(--color-marino);
     outline-offset: 1px;
   }
+  /* Vista de mapa: el lienzo ocupa el ancho útil y los paneles flotan sobre él. */
+  .mapa-cabecera {
+    @apply flex flex-wrap items-end justify-between gap-3 pb-3 pt-4;
+  }
+  .mapa-barra {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .mapa-selector {
+    @apply inline-flex items-center gap-0.5 rounded-lg border border-borde bg-white p-0.5;
+  }
+  .mapa-selector button {
+    @apply min-h-9 rounded-md px-3 py-1 text-sm font-semibold text-tinta-suave;
+  }
+  .mapa-selector button.activo {
+    @apply bg-esmeralda-suave text-esmeralda-osc;
+  }
+  .mapa-contenedor {
+    @apply relative mx-auto w-full max-w-[1600px] px-3 pb-6 sm:px-5 lg:px-6;
+  }
+  .mapa-lienzo {
+    @apply h-[min(72vh,760px)] min-h-[420px] w-full overflow-hidden rounded-xl border border-borde bg-papel;
+  }
+  .mapa-lista,
+  .mapa-dibujo,
+  .mapa-ficha,
+  .mapa-formulario {
+    @apply absolute z-[900] rounded-xl border border-borde bg-white shadow-lg;
+  }
+  .mapa-lista {
+    @apply right-4 top-4 w-60 max-w-[calc(100%_-_2rem)] p-3;
+  }
+  .mapa-lista-items {
+    @apply m-0 flex max-h-64 list-none flex-col gap-1 overflow-y-auto p-0;
+  }
+  .mapa-lista-item {
+    @apply flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-marino;
+  }
+  .mapa-lista-item.seleccionada {
+    @apply bg-esmeralda-suave text-esmeralda-osc;
+  }
+  .mapa-lista-color {
+    @apply h-3 w-3 shrink-0 rounded-full border border-borde;
+  }
+  .mapa-dibujo {
+    @apply left-4 top-4 w-64 max-w-[calc(100%_-_2rem)] p-3;
+  }
+  .mapa-ficha {
+    @apply bottom-4 right-4 w-72 max-w-[calc(100%_-_2rem)] p-3;
+  }
+  .mapa-formulario {
+    @apply bottom-4 left-4 max-h-[calc(100%_-_2rem)] w-[min(100%_-_2rem,380px)] overflow-y-auto p-4;
+  }
+  .mapa-ficha-cabecera {
+    @apply mb-3 flex items-center justify-between gap-2;
+  }
+  .mapa-ficha-datos {
+    @apply m-0 grid grid-cols-2 gap-x-3 gap-y-2 text-sm;
+  }
+  .mapa-ficha-datos dt {
+    @apply text-xs text-tinta-suave;
+  }
+  .mapa-ficha-datos dd {
+    @apply m-0 truncate font-semibold text-marino;
+  }
+  .mapa-ficha-notas {
+    @apply mt-3 border-t border-borde pt-2 text-sm text-tinta-suave;
+  }
+  .mapa-estado,
+  .mapa-aviso {
+    @apply absolute bottom-14 left-1/2 z-[850] -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm text-tinta-suave shadow;
+  }
+  .mapa-aviso {
+    @apply border border-borde font-semibold;
+  }
+  .mapa-aviso.error {
+    @apply border-rojo-claro text-rojo-osc;
+  }
+  .leaflet-container {
+    font: inherit;
+  }
+  .leaflet-tooltip.etiqueta-parcela {
+    @apply rounded border border-borde bg-white/95 px-1.5 py-0.5 text-xs font-bold text-marino shadow-sm;
+  }
+  .leaflet-tooltip.etiqueta-parcela::before {
+    display: none;
+  }
 }
 
 @media (min-width: 700px) {
@@ -390,6 +476,22 @@
   }
   .grafico-caja {
     @apply h-56;
+  }
+  .mapa-contenedor {
+    @apply px-2 pb-4;
+  }
+  .mapa-lienzo {
+    @apply h-[65vh] min-h-[380px];
+  }
+  .mapa-lista {
+    @apply right-2 top-2 w-48 p-2;
+  }
+  .mapa-dibujo {
+    @apply left-2 top-2 w-56 p-2;
+  }
+  .mapa-ficha,
+  .mapa-formulario {
+    @apply bottom-2 left-2 right-2 w-auto max-w-none p-3;
   }
 }
 

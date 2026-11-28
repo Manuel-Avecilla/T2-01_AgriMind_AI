@@ -53,6 +53,11 @@ export function Panel({
     setDialogo(null);
   }, [sesion?.user?.id]);
 
+  // Al salir del panel (por ejemplo, hacia el mapa) se cierra cualquier diálogo.
+  useEffect(() => {
+    if (!visible) setDialogo(null);
+  }, [visible]);
+
   async function borrar(parcela) {
     if (!window.confirm(`¿Borrar la parcela «${parcela.nombre}»? Esta acción no se puede deshacer.`)) return;
     try {
