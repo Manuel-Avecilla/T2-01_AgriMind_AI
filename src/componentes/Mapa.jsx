@@ -78,10 +78,25 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
     setEditandoActivo(false);
   }
 
+  function centrarEn(id) {
+    const mapa = mapaRef.current;
+    if (!mapa || !id) return;
+    const actuales = apiRef.current;
+    const parcela = datosRef.current.parcelas.find((item) => item.id === id);
+    const forma = actuales.modo === 'editar' && actuales.seleccionadaId === id && esGeometriaValida(actuales.geometria)
+      ? actuales.geometria
+      : parcela?.geometria;
+    const limites = boundsDeGeoJSON(forma);
+    if (limites) mapa.fitBounds(limites, { padding: [48, 48], maxZoom: 17 });
+  }
+
   function seleccionar(id) {
     if (apiRef.current.modo) cerrarModo();
     setAviso({ texto: '', esError: false });
     setSeleccionadaId(id);
+    // Se centra aquí y no solo en un effect: volver a pulsar la misma parcela
+    // también debe reposicionar la cámara tras un desplazamiento manual.
+    centrarEn(id);
   }
 
   function alCambiarGeometria(nuevaGeometria) {
@@ -215,8 +230,9 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
     };
   }, []);
 
-  // Dibujo de las parcelas. En edición se muestra el geométrica temporal para
-  // que el usuario vea el resultado de mover o redibujar los vértices.
+  // Dibujo de las parcelas y de la forma temporal. En creación se pinta el
+  // polígono/rectángulo recién trazado; en edición se usa la geometría temporal
+  // para que el usuario vea el resultado de mover o redibujar los vértices.
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!mapaListo || !mapa) return;
@@ -224,17 +240,20 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
     capasRef.current.forEach((capa) => mapa.removeLayer(capa));
     capasRef.current.clear();
 
+    const estilo = (parcelaColor, seleccionada) => ({
+      color: '#0f2a47',
+      weight: seleccionada ? 4 : 2,
+      fillColor: colorSeguro(parcelaColor),
+      fillOpacity: OPACIDAD_RELLENO,
+    });
+
     parcelas.forEach((parcela) => {
       if (!esGeometriaValida(parcela.geometria)) return;
       const esEdicion = modo === 'editar' && seleccionadaId === parcela.id && esGeometriaValida(geometria);
       const forma = esEdicion ? geometria : parcela.geometria;
+      const colorForma = esEdicion ? color : parcela.color;
       const capa = L.geoJSON(forma, {
-        style: () => ({
-          color: '#0f2a47',
-          weight: seleccionadaId === parcela.id ? 4 : 2,
-          fillColor: colorSeguro(parcela.color),
-          fillOpacity: OPACIDAD_RELLENO,
-        }),
+        style: () => estilo(colorForma, seleccionadaId === parcela.id),
         onEachFeature: (_, layer) => {
           layer.parcelaId = parcela.id;
           layer.on('click', () => apiRef.current.onSeleccionar(parcela.id));
@@ -248,7 +267,19 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
       capa.addTo(mapa);
       capasRef.current.set(parcela.id, capa);
     });
-  }, [mapaListo, parcelas, modo, seleccionadaId, geometria]);
+
+    if (modo === 'crear' && esGeometriaValida(geometria)) {
+      const temporal = L.geoJSON(geometria, {
+        style: () => ({
+          ...estilo(color, false),
+          weight: 3,
+          dashArray: '6 4',
+        }),
+      });
+      temporal.addTo(mapa);
+      capasRef.current.set('__temporal__', temporal);
+    }
+  }, [mapaListo, parcelas, modo, seleccionadaId, geometria, color]);
 
   // Cambio de capa base.
   useEffect(() => {
@@ -263,19 +294,6 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
       normal.addTo(mapa);
     }
   }, [mapaListo, vista]);
-
-  // Encuadre al seleccionar una parcela desde el listado o desde el dibujo.
-  useEffect(() => {
-    const mapa = mapaRef.current;
-    if (!mapaListo || !mapa || !seleccionadaId) return;
-    const actuales = datosRef.current;
-    const parcela = actuales.parcelas.find((item) => item.id === seleccionadaId);
-    const forma = actuales.modo === 'editar' && esGeometriaValida(actuales.geometria)
-      ? actuales.geometria
-      : parcela?.geometria;
-    const limites = boundsDeGeoJSON(forma);
-    if (limites) mapa.fitBounds(limites, { padding: [48, 48], maxZoom: 17 });
-  }, [mapaListo, seleccionadaId]);
 
   // Herramientas de dibujo: solo activas mientras hay un modo abierto.
   useEffect(() => {
