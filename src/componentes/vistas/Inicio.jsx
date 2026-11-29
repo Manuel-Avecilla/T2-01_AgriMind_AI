@@ -1,4 +1,4 @@
-import { visibleNav } from './navegacion.js';
+import { visibleNav } from '../../config/navegacion.js';
 
 export function Inicio({ sesion, sesionConocida, ruta }) {
   return (

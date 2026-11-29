@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { guardarLectura } from '../datos/lecturas.js';
-import { Dialogo } from './Dialogo.jsx';
+import { guardarLectura } from '../../datos/lecturas.js';
+import { Dialogo } from '../Dialogo.jsx';
 
 function ahoraLocal() {
   const ahora = new Date();

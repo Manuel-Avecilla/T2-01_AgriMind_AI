@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { umbralesDeParcela } from '../datos/alertas.js';
-import { exportarLecturas } from '../datos/csv.js';
-import { cargarHistorial } from '../datos/lecturas.js';
-import { Dialogo } from './Dialogo.jsx';
-import { GraficoHumedad } from './GraficoHumedad.jsx';
+import { umbralesDeParcela } from '../../utilidades/alertas.js';
+import { exportarLecturas } from '../../datos/csv.js';
+import { cargarHistorial } from '../../datos/lecturas.js';
+import { Dialogo } from '../Dialogo.jsx';
+import { GraficoHumedad } from '../GraficoHumedad.jsx';
 
 const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 

@@ -4,7 +4,7 @@ import {
   escucharCambiosAuth,
   obtenerNombre,
   obtenerSesionInicial,
-} from '../datos/auth.js';
+} from '../datos/supabase.js';
 
 const EVENTOS = ['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED', 'USER_UPDATED'];
 

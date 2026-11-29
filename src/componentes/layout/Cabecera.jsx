@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Logo } from './Logo.jsx';
-import { claseNav, ENLACES, hrefDe, visibleNav } from './navegacion.js';
+import { claseNav, ENLACES, hrefDe, visibleNav } from '../../config/navegacion.js';
 
 export function Cabecera({ sesion, sesionConocida, ruta, nombre, numeroAlertas = 0, onCerrarSesion }) {
   const [saliendo, setSaliendo] = useState(false);

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { borrarParcela, insertarEjemplos } from '../datos/parcelas.js';
-import { AlertasActivas } from './AlertasActivas.jsx';
-import { DialogoHistorial } from './DialogoHistorial.jsx';
-import { DialogoMedir } from './DialogoMedir.jsx';
-import { DialogoParcela } from './DialogoParcela.jsx';
-import { ListaParcelas } from './ListaParcelas.jsx';
-import { Resumen } from './Resumen.jsx';
+import { borrarParcela, insertarEjemplos } from '../../datos/parcelas.js';
+import { AlertasActivas } from '../AlertasActivas.jsx';
+import { Resumen } from '../Resumen.jsx';
+import { DialogoHistorial } from '../parcelas/DialogoHistorial.jsx';
+import { DialogoMedir } from '../parcelas/DialogoMedir.jsx';
+import { DialogoParcela } from '../parcelas/DialogoParcela.jsx';
+import { ListaParcelas } from '../parcelas/ListaParcelas.jsx';
 
 export function Panel({
   visible,

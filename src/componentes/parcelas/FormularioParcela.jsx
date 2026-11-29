@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { evaluarParcela, UMBRALES } from '../datos/alertas.js';
-import { cargarCultivos } from '../datos/cultivos.js';
+import { evaluarParcela, UMBRALES } from '../../utilidades/alertas.js';
+import { cargarCultivos } from '../../datos/cultivos.js';
 import {
   COLOR_POR_DEFECTO,
   centroideDePolygon,
@@ -8,8 +8,8 @@ import {
   colorValido,
   esGeometriaValida,
   mismoGeoJSON,
-} from '../datos/geometria.js';
-import { actualizarParcela, crearParcela } from '../datos/parcelas.js';
+} from '../../utilidades/geometria.js';
+import { actualizarParcela, crearParcela } from '../../datos/parcelas.js';
 
 const VACIO = {
   id: '',

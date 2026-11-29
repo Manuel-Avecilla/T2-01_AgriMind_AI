@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { exportarParcelas } from '../datos/csv.js';
+import { exportarParcelas } from '../../datos/csv.js';
 
 const ETIQUETAS = { verde: 'Verde', amarillo: 'Amarillo', rojo: 'Rojo' };
 const DURACION_CIERRE = 150; // Coincide con la transición de .menu-acciones en styles.css.

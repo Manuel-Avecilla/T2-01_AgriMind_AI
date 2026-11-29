@@ -1,4 +1,4 @@
-import { REPOSITORIO_GITHUB } from './enlaces.js';
+import { REPOSITORIO_GITHUB } from '../enlaces.js';
 import { Logo } from './Logo.jsx';
 
 const claseEnlace =

@@ -1,11 +1,10 @@
--- AgriMind AI · Fase 1 + mejora de base de datos — Esquema, RLS, umbrales y alertas atómicas
--- Based on docs/PLAN_MIGRACION_VERCEL_SUPABASE.md y docs/plan_de_mejora_de_base_de_datos.md.
+-- AgriMind AI — Esquema, RLS, umbrales y alertas atómicas.
 -- Ajustes de seguridad incluidos:
 --   · GRANT explícitos (Data API: las tablas nuevas ya no se exponen solas).
 --   · REVOKE EXECUTE de funciones trigger (advisors 0028/0029).
 --   · WITH CHECK con EXISTS para que lecturas/alertas no referencien parcelas ajenas.
 --   · Sentencias idempotentes para poder reaplicar el archivo sin errores.
--- No incluir datos de ejemplo: F11 los carga desde el cliente. El catálogo de
+-- No incluir parcelas de ejemplo: se cargan desde el cliente. El catálogo de
 -- cultivos sí es dato de referencia y se siembra con ON CONFLICT DO NOTHING.
 
 -- 1. Tablas -----------------------------------------------------------------
@@ -310,8 +309,8 @@ create index if not exists alertas_parcela_id_idx
 create index if not exists alertas_lectura_id_idx
   on public.alertas (lectura_id);
 
--- Fase 5: una sola alerta activa por parcela y tipo. Es la red de seguridad
--- frente al check-then-insert del cliente (doble clic o dos pestañas).
+-- Una sola alerta activa por parcela y tipo. Es la red de seguridad frente a
+-- inserciones concurrentes (doble clic o dos pestañas).
 create unique index if not exists alertas_activas_por_tipo_idx
   on public.alertas (parcela_id, tipo) where estado = 'activa';
 
@@ -530,7 +529,7 @@ left join public.cultivos c on c.id = p.cultivo_id;
 
 -- 7. Permisos de la Data API -------------------------------------------------
 -- RLS decide QUÉ filas ve cada usuario; los GRANT deciden SI puede llamar a la API.
--- anon no recibe ningún permiso: hasta la Fase 3 solo entra authenticated.
+-- anon no recibe ningún permiso: solo entra authenticated.
 
 grant select, insert, update, delete on
   public.profiles, public.parcelas, public.lecturas, public.alertas

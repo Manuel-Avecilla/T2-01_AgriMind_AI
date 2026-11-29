@@ -6,8 +6,8 @@ import {
   iniciarSesionConGoogle,
   mensajeErrorAuth,
   registrarUsuario,
-} from '../datos/auth.js';
-import { Logo } from './Logo.jsx';
+} from '../../datos/supabase.js';
+import { Logo } from '../layout/Logo.jsx';
 
 const PESTANAS = [
   { id: 'login', tabId: 'auth-volver', texto: 'Iniciar sesión' },

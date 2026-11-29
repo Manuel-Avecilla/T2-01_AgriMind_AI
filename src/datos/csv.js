@@ -1,12 +1,8 @@
 // CSV compatible con Excel en español: BOM, separador ';' y comillas dobles.
+// El formato del nombre de archivo es puro y vive en `utilidades/csv.js`.
 
 import { evaluarParcela, umbralesDeParcela } from './alertas.js';
-
-export function nombreArchivo(nombre) {
-  return nombre.toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'parcela';
-}
+import { nombreArchivo } from '../utilidades/csv.js';
 
 export function descargarCsv(cabeceras, filas, nombreBase) {
   const escapar = (valor) => `"${String(valor ?? '').replaceAll('"', '""')}"`;

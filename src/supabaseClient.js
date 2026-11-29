@@ -11,9 +11,9 @@ if (!url || !anonKey) {
 
 export const supabase = createClient(url, anonKey);
 
-// Hasta la Fase 3 no hay interfaz de acceso: en desarrollo se expone el cliente
-// para iniciar sesión desde la consola con un usuario de prueba. Desaparece en
-// el build de producción porque import.meta.env.DEV es false.
+// En desarrollo se expone el cliente para iniciar sesión desde la consola con
+// un usuario de prueba. Desaparece en el build de producción porque
+// import.meta.env.DEV es false.
 if (import.meta.env.DEV) {
   window.supabase = supabase;
 }

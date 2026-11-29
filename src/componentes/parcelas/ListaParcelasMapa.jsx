@@ -1,4 +1,4 @@
-import { colorSeguro, esGeometriaValida } from '../datos/geometria.js';
+import { colorSeguro, esGeometriaValida } from '../../utilidades/geometria.js';
 
 /** Listado flotante de solo las parcelas que ya tienen un dibujo en el mapa. */
 export function ListaParcelasMapa({ parcelas, seleccionadaId, onSeleccionar }) {

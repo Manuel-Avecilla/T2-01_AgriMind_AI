@@ -1,4 +1,4 @@
-import { Dialogo } from './Dialogo.jsx';
+import { Dialogo } from '../Dialogo.jsx';
 import { FormularioParcela } from './FormularioParcela.jsx';
 
 /** Modal de alta y edición de parcelas; sustituye a la columna lateral. */

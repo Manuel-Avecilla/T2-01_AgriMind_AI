@@ -6,11 +6,11 @@ import {
   boundsDeGeoJSON,
   colorSeguro,
   esGeometriaValida,
-} from '../datos/geometria.js';
-import { borrarParcela } from '../datos/parcelas.js';
-import { DialogoParcela } from './DialogoParcela.jsx';
-import { FichaParcelaMapa } from './FichaParcelaMapa.jsx';
-import { ListaParcelasMapa } from './ListaParcelasMapa.jsx';
+} from '../../utilidades/geometria.js';
+import { borrarParcela } from '../../datos/parcelas.js';
+import { DialogoParcela } from '../parcelas/DialogoParcela.jsx';
+import { FichaParcelaMapa } from '../parcelas/FichaParcelaMapa.jsx';
+import { ListaParcelasMapa } from '../parcelas/ListaParcelasMapa.jsx';
 
 const CENTRO_PENINSULA = [40.1, -3.7];
 const ZOOM_INICIAL = 6;

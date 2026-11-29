@@ -1,4 +1,4 @@
-import { colorSeguro } from '../datos/geometria.js';
+import { colorSeguro } from '../../utilidades/geometria.js';
 
 const ETIQUETAS_ESTADO = { verde: 'Verde', amarillo: 'Amarillo', rojo: 'Rojo' };
 
