@@ -1,0 +1,17 @@
+@layer components {
+  .boot {
+    @apply flex min-h-[45vh] flex-1 items-center justify-center px-4 py-16;
+  }
+  .boot[hidden] {
+    display: none !important;
+  }
+  .boot-caja {
+    @apply flex flex-col items-center gap-3 rounded-xl border border-borde bg-white px-6 py-8 text-center sm:px-8 sm:py-10;
+  }
+  .boot-logo {
+    @apply h-12 w-12;
+  }
+  .boot-texto {
+    @apply m-0 text-sm font-medium text-tinta-suave;
+  }
+}

@@ -1,0 +1,75 @@
+@layer components {
+  .tabla-scroll {
+    @apply overflow-x-auto;
+  }
+  table {
+    @apply w-full min-w-[800px] border-collapse;
+  }
+  th,
+  td {
+    @apply border-b border-borde px-2 py-2.5 text-left align-top;
+  }
+  th {
+    @apply text-sm font-semibold text-tinta-suave;
+  }
+  td.num,
+  th.num {
+    @apply whitespace-nowrap text-right;
+  }
+  td.ubicacion {
+    @apply text-sm text-tinta-suave;
+  }
+  td.notas {
+    @apply max-w-[20ch] text-sm text-tinta-suave;
+  }
+  td.botones {
+    @apply whitespace-nowrap;
+  }
+  .acciones-celda {
+    @apply flex flex-wrap items-center justify-end gap-2;
+  }
+  tbody tr:nth-child(even) {
+    @apply bg-esmeralda-cebra;
+  }
+  tbody tr.editando {
+    @apply bg-esmeralda-suave;
+  }
+}
+
+/* La tabla se convierte en fichas en móvil. data-label lo genera celda(). */
+@media (max-width: 640px) {
+  table {
+    @apply min-w-0;
+  }
+  thead {
+    @apply hidden;
+  }
+  tbody tr {
+    @apply block border-b border-borde py-3;
+  }
+  td {
+    @apply flex items-baseline justify-between gap-4 border-0 py-0.5 text-right;
+  }
+  td::before {
+    content: attr(data-label);
+    @apply flex-none text-left text-sm font-semibold text-tinta-suave;
+  }
+  td.num {
+    @apply whitespace-normal;
+  }
+  td.notas {
+    @apply max-w-none;
+  }
+  td.botones {
+    @apply mt-2 w-full flex-wrap justify-start gap-2 border-t border-borde pt-3;
+  }
+  .acciones-celda {
+    @apply justify-start;
+  }
+  td.botones .btn {
+    @apply min-h-11 flex-auto;
+  }
+  td.botones::before {
+    @apply mb-1 w-full;
+  }
+}

@@ -27,7 +27,7 @@ La aplicación no incluye pasarela de pago, sensores IoT reales ni modelos de IA
 | Capa | Tecnología |
 |---|---|
 | Interfaz | **React 19**, componentes funcionales con hooks; un único `index.html` con `<div id="root">` |
-| Estilos | **Tailwind CSS 4** (`@tailwindcss/vite`) y tokens de marca en `src/styles.css` |
+| Estilos | **Tailwind CSS 4** (`@tailwindcss/vite`); `src/styles.css` importa los parciales de `src/estilos/` y los tokens están en `tokens.css` |
 | Build y servidor de desarrollo | **Vite 7**; Vercel lo detecta sin necesidad de `vercel.json` |
 | Auth y base de datos | **Supabase** (Postgres + Auth + RLS) mediante `@supabase/supabase-js` v2 |
 | Gráficas | **Chart.js 4** |
@@ -82,7 +82,19 @@ src/
 ├── main.jsx                # montaje de React (createRoot) e imports de CSS
 ├── App.jsx                 # compone sesión, ruta, cabecera, vistas y pie
 ├── supabaseClient.js       # createClient con las variables VITE_*
-├── styles.css              # Tailwind 4 + tokens de marca
+├── styles.css              # punto de entrada: Tailwind 4 + imports de estilos
+├── estilos/                # CSS por dominio, importado desde styles.css
+│   ├── tokens.css          # @theme y estilos base
+│   ├── comunes.css         # contenedor, panel, mensajes y enlaces
+│   ├── controles.css       # botones, campos y agrupaciones de formulario
+│   ├── alertas.css         # insignias, semáforo y lista de alertas
+│   ├── tablas.css          # tabla y su vista de fichas en móvil
+│   ├── menu-acciones.css   # menú flotante de acciones
+│   ├── dialogos.css        # diálogos, historial y gráfico
+│   ├── acceso.css          # caja de login, Google y contraseña
+│   ├── carga.css           # pantalla de arranque
+│   ├── mapa.css            # mapa, paneles flotantes y Leaflet
+│   └── preferencias.css    # prefers-reduced-motion
 ├── config/
 │   └── navegacion.js       # enlaces, rutas hash y visibilidad según sesión
 ├── hooks/
@@ -137,7 +149,7 @@ La convención es sencilla: `vistas/` contiene lo que se ve en cada ruta, `layou
 | Entre máximo óptimo y crítico alto | 🟡 amarillo | Exceso de agua: evita regar |
 | > umbral crítico alto | 🔴 rojo | Encharcamiento: revisa el drenaje |
 
-Si cambias los umbrales históricos, actualiza también los tokens de color de `src/styles.css`, las franjas `bandasUmbral` de `src/componentes/GraficoHumedad.jsx` y los valores por defecto de `supabase/schema.sql`. Cada alerta guarda su causa.
+Si cambias los umbrales históricos, actualiza también los tokens de color de `src/estilos/tokens.css`, las franjas `bandasUmbral` de `src/componentes/GraficoHumedad.jsx` y los valores por defecto de `supabase/schema.sql`. Cada alerta guarda su causa.
 
 **Flujo al guardar una lectura** ([`src/datos/lecturas.js`](src/datos/lecturas.js)): el cliente inserta la lectura y el trigger `on_lectura_inserted` de la BD calcula el estado, actualiza la caché de la parcela y crea o actualiza la alerta en una sola escritura atómica. Existe un índice único parcial `(parcela_id, tipo) where estado = 'activa'` con `ON CONFLICT` que evita duplicados por doble clic o pestañas concurrentes: **no lo elimines**.
 

@@ -1,0 +1,71 @@
+@layer components {
+  .insignia {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold sm:px-3 sm:text-sm;
+  }
+  .insignia::before {
+    content: "";
+    @apply h-1.5 w-1.5 rounded-full bg-current;
+  }
+  .insignia.verde {
+    @apply border-verde-claro bg-verde-suave text-verde-osc;
+  }
+  .insignia.amarillo {
+    @apply border-amarillo-claro bg-amarillo-suave text-amarillo-osc;
+  }
+  .insignia.rojo {
+    @apply border-rojo-claro bg-rojo-suave text-rojo-osc;
+  }
+
+  .conteo {
+    @apply min-w-8 rounded-full bg-rojo-suave px-2 py-0.5 text-center text-sm font-bold text-rojo-osc;
+  }
+
+  .alerta-item {
+    @apply relative grid gap-2 border-b border-borde py-3 pl-4 pr-1 last:border-b-0 sm:pr-2;
+  }
+  #lista-alertas .alerta-item:nth-child(even) {
+    @apply bg-esmeralda-cebra;
+  }
+  .alerta-item::before {
+    content: "";
+    @apply absolute bottom-0 left-0 top-0 w-1;
+  }
+  .alerta-item.nivel-amarillo::before {
+    @apply bg-amarillo;
+  }
+  .alerta-item.nivel-rojo::before {
+    @apply bg-rojo;
+  }
+  .alerta-cabecera {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .alerta-cabecera strong {
+    @apply text-marino;
+  }
+  .alerta-mensaje {
+    @apply m-0 font-semibold;
+  }
+  .alerta-causa {
+    @apply m-0 text-sm text-tinta-suave;
+  }
+  .alerta-causa strong {
+    @apply text-marino-2;
+  }
+  .alerta-acciones {
+    @apply mt-2 flex flex-wrap gap-2;
+  }
+}
+
+@media (min-width: 700px) {
+  .alerta-item {
+    @apply grid-cols-[minmax(0,1fr)_auto] items-start;
+  }
+  .alerta-cabecera,
+  .alerta-mensaje,
+  .alerta-causa {
+    @apply col-start-1;
+  }
+  .alerta-acciones {
+    @apply col-start-2 row-span-3 row-start-1 m-0 self-center;
+  }
+}

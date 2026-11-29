@@ -12,7 +12,7 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 
 - `src/componentes/vistas/`: páginas de cada ruta. `src/componentes/layout/`: cabecera, pie y logo. `src/componentes/parcelas/`: formulario, listas, diálogos y ficha. La raíz de `src/componentes/` conserva las piezas compartidas (`Dialogo`, `Resumen`, `AlertasActivas`, `GraficoHumedad`, `enlaces.js`).
 - `src/utilidades/`: lógica pura, sin Supabase ni DOM (`alertas.js`, `csv.js`, `geometria.js`). `src/datos/`: llamadas a Supabase y descarga de CSV (`supabase.js`, `parcelas.js`, `lecturas.js`, `alertas.js`, `cultivos.js`, `csv.js`, `datosEjemplo.js`). No mezclar las dos capas.
-- `src/config/navegacion.js`: rutas y visibilidad de la navegación. `src/hooks/`: sesión, ruta y carga del panel. `src/supabaseClient.js` y `src/styles.css` se quedan en la raíz de `src/`.
+- `src/config/navegacion.js`: rutas y visibilidad de la navegación. `src/hooks/`: sesión, ruta y carga del panel. `src/supabaseClient.js` y `src/styles.css` se quedan en la raíz de `src/`. Los estilos por dominio viven en `src/estilos/` y se importan desde `styles.css` en ese orden.
 - `public/agrimind_logo.svg` se sirve en `/agrimind_logo.svg`; `supabase/schema.sql` es el único SQL del proyecto; `dist/` es generado e ignorado.
 
 ## Arranque y navegación
@@ -27,14 +27,14 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 
 - Única capa de datos: `src/datos/` (supabase-js). Tablas `profiles`, `cultivos`, `parcelas`, `lecturas`, `alertas`, con RLS por `auth.uid()`; `user_id` usa `default auth.uid()` y no se envía desde el cliente. La vista `parcelas_con_umbrales` expone los umbrales efectivos (personalizados > cultivo > históricos). Toda tabla nueva necesita RLS + políticas + GRANTs en `supabase/schema.sql` (idempotente) y pasar los *advisors* de seguridad; la anon key es segura solo mientras RLS esté activo.
 - No meter parcelas de ejemplo en SQL: los inserta el botón de `Panel.jsx` mediante `insertarEjemplos()` (`src/datos/parcelas.js` → `datosEjemplo.js`). El catálogo de cultivos sí se siembra en SQL con `ON CONFLICT DO NOTHING`.
-- `evaluarParcela()` en `src/utilidades/alertas.js` es pura (se reexporta desde `src/datos/alertas.js` por compatibilidad); umbrales históricos en `UMBRALES` (20/30/70/80). Si los cambias, actualiza los tokens de `src/styles.css`, las franjas `bandasUmbral` en `src/componentes/GraficoHumedad.jsx` y los valores por defecto de `supabase/schema.sql`.
+- `evaluarParcela()` en `src/utilidades/alertas.js` es pura (se reexporta desde `src/datos/alertas.js` por compatibilidad); umbrales históricos en `UMBRALES` (20/30/70/80). Si los cambias, actualiza los tokens de `src/estilos/tokens.css`, las franjas `bandasUmbral` en `src/componentes/GraficoHumedad.jsx` y los valores por defecto de `supabase/schema.sql`.
 - Guardar lectura (`src/datos/lecturas.js`): el cliente solo inserta en `lecturas`; el trigger `on_lectura_inserted` calcula el estado, actualiza `humedad_suelo` y `estado` en `parcelas`, y sincroniza alertas de forma atómica. No elimines el índice único parcial `(parcela_id, tipo) where estado = 'activa'` ni su `ON CONFLICT`: cubre dobles clics y pestañas concurrentes.
 - `evaluarParcela` ya acepta `prevision.probabilidadLluvia24h` (lluvia ≥ 60 % cambia el mensaje), pero no hay integración con Open-Meteo ni módulo de clima.
 - CSV generado en el cliente con BOM, separador `;` y comillas dobles para Excel en español; conserva ese formato.
 
 ## Convenciones y operación
 
-- Interfaz y variables/funciones en español; componentes funcionales con hooks, sin framework de UI; estilos en `src/styles.css` (Tailwind 4 + tokens propios). Al mover archivos, ajusta los imports relativos y comprueba con `pnpm build`.
+- Interfaz y variables/funciones en español; componentes funcionales con hooks, sin framework de UI; estilos en `src/styles.css` + `src/estilos/` (Tailwind 4 + tokens propios, un parcial por dominio). Al mover archivos, ajusta los imports relativos y comprueba con `pnpm build`.
 - Cambios pequeños, un archivo o función por petición; no reescribir lo que ya funciona. Estilo de trabajo: plan breve → confirmación → implementación → verificación con build → commit por cambio.
 - `opencode.json` define el plugin DCP y los MCPs remotos Supabase (limitado por `project_ref` y `features`) y Vercel; las skills viven en `.opencode/skills/`. No instalar MCPs ni skills que no se vayan a usar: el enunciado lo exige.
 - Despliegue sin `vercel.json`: Vercel detecta Vite. Definir las dos variables `VITE_*` en Vercel y registrar la URL como Site URL y Redirect URL en Supabase Auth. El plan gratuito pausa proyectos inactivos: reactivar antes de una demo.

@@ -1,0 +1,49 @@
+/* ---------------------------------------------------------------------------
+   Tokens de marca (AgriMind AI). Los tres colores del semáforo se mantienen
+   idénticos a los de COLORES_ESTADO y crearBandasUmbral en GraficoHumedad.jsx.
+--------------------------------------------------------------------------- */
+@theme {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-marino: #0f2a47;
+  --color-marino-2: #1b3d63;
+  --color-esmeralda: #1f9d63;
+  --color-esmeralda-osc: #16794d;
+  --color-esmeralda-suave: #eaf7f0;
+  --color-esmeralda-cebra: #f3faf6;
+  --color-sol: #f08a24;
+  --color-sol-osc: #dc7a1b;
+
+  --color-papel: #f6f8f8;
+  --color-tinta: #14212e;
+  --color-tinta-suave: #51606e;
+  --color-borde: #dfe6e7;
+
+  --color-verde: #1f9d63;
+  --color-verde-claro: #a9dbc2;
+  --color-verde-suave: #e5f5ec;
+  --color-verde-osc: #146b43;
+  --color-amarillo: #e0a100;
+  --color-amarillo-claro: #ecd185;
+  --color-amarillo-suave: #fff4d1;
+  --color-amarillo-osc: #7a5800;
+  --color-rojo: #d64545;
+  --color-rojo-claro: #efb3b3;
+  --color-rojo-suave: #fde8e8;
+  --color-rojo-osc: #9b2424;
+  --color-error: #b3261e;
+}
+
+@layer base {
+  body {
+    @apply bg-papel font-sans text-tinta antialiased tabular-nums;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  /* Foco marino también en la cabecera clara: un aro blanco sería invisible. */
+  :focus-visible {
+    outline: 2px solid var(--color-marino);
+    outline-offset: 2px;
+  }
+}

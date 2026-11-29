@@ -1,0 +1,56 @@
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded border border-transparent px-4 py-2 text-base font-semibold leading-6 transition-colors duration-150;
+  }
+  .btn.primario {
+    @apply border-esmeralda bg-esmeralda text-white hover:border-esmeralda-osc hover:bg-esmeralda-osc;
+  }
+  .btn.secundario {
+    @apply border-borde bg-white text-marino hover:bg-papel;
+  }
+  .btn.peligro {
+    @apply border-rojo-claro bg-white text-rojo-osc hover:bg-rojo-suave;
+  }
+  .btn.ejemplo {
+    @apply border-sol bg-sol font-bold text-marino hover:border-sol-osc hover:bg-sol-osc;
+  }
+  .btn.pequeno {
+    @apply min-h-11 px-3 py-2 text-sm sm:min-h-0 sm:px-3 sm:py-1.5;
+  }
+  .btn.icono {
+    @apply w-9 shrink-0 px-0 text-lg leading-none;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+
+  label {
+    @apply mb-1.5 mt-3 block text-sm font-semibold text-marino-2;
+  }
+  input,
+  select,
+  textarea {
+    @apply min-h-11 w-full rounded-lg border border-borde bg-white px-3 py-2 font-sans text-base text-tinta placeholder:text-tinta-suave;
+  }
+  textarea {
+    @apply resize-y;
+  }
+  .fila {
+    @apply grid grid-cols-2 gap-3;
+  }
+  .grupo {
+    @apply m-0 mt-3 min-w-0 border-0 p-0;
+  }
+  .grupo legend {
+    @apply p-0 text-sm font-semibold text-marino-2;
+  }
+  .acciones {
+    @apply mt-2 flex flex-wrap gap-2;
+  }
+}
+
+@media (max-width: 640px) {
+  .fila {
+    @apply grid-cols-1;
+  }
+}

@@ -1,0 +1,37 @@
+@layer components {
+  .auth-caja {
+    @apply w-full max-w-md rounded-xl border border-borde bg-white p-5 sm:p-8;
+  }
+  .btn-google {
+    @apply border-borde bg-white text-marino hover:bg-papel;
+  }
+  .btn-google svg {
+    @apply shrink-0;
+  }
+
+  .auth-separador {
+    @apply my-5 flex items-center gap-3 text-xs font-medium tracking-wide text-tinta-suave uppercase;
+  }
+  .auth-separador::before,
+  .auth-separador::after {
+    content: "";
+    @apply h-px flex-1 bg-borde;
+  }
+  .auth-separador span {
+    @apply shrink-0;
+  }
+
+  .campo-password {
+    @apply relative;
+  }
+  .campo-password input {
+    @apply pr-24;
+  }
+  .btn-toggle-password {
+    @apply absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-sm font-semibold text-esmeralda-osc hover:bg-esmeralda-suave;
+  }
+  .btn-toggle-password:focus-visible {
+    outline: 2px solid var(--color-marino);
+    outline-offset: 1px;
+  }
+}
