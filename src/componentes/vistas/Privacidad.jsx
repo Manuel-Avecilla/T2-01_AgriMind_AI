@@ -45,6 +45,19 @@ export function Privacidad({ visible }) {
 
           <Apartado titulo="Con quién se comparten">
             <p>Supabase aloja la base de datos y gestiona la autenticación; Vercel publica la interfaz. Solo reciben los datos necesarios para esos servicios.</p>
+            <p>
+              Si una parcela tiene coordenadas, se envían a{' '}
+              <a
+                href="https://open-meteo.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-esmeralda-osc underline underline-offset-2 hover:text-esmeralda"
+              >
+                Open-Meteo
+                <span className="sr-only"> (se abre en una pestaña nueva)</span>
+              </a>{' '}
+              para calcular su previsión meteorológica. No se envían datos de la cuenta.
+            </p>
             <p>No vendemos ni cedemos tus datos a terceros con fines publicitarios.</p>
           </Apartado>
 
@@ -55,7 +68,19 @@ export function Privacidad({ visible }) {
 
           <Apartado titulo="Sesión y almacenamiento">
             <p>Guardamos el estado de la sesión en tu navegador para mantenerte identificado. No usamos cookies de seguimiento ni analítica propia.</p>
-            <p>Las coordenadas se guardan para una futura consulta del tiempo; hoy no se envían a ningún servicio meteorológico.</p>
+            <p>
+              Cuando una parcela tiene coordenadas, se envían a{' '}
+              <a
+                href="https://open-meteo.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-esmeralda-osc underline underline-offset-2 hover:text-esmeralda"
+              >
+                Open-Meteo
+                <span className="sr-only"> (se abre en una pestaña nueva)</span>
+              </a>{' '}
+              para obtener la previsión meteorológica. No se envían datos de la cuenta, el nombre de la parcela ni el identificador de usuario, y las previsiones se guardan solo en la caché de tu navegador para evitar peticiones repetidas.
+            </p>
           </Apartado>
         </div>
 

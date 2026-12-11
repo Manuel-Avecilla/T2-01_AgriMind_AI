@@ -10,9 +10,9 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 
 ## Estructura del código
 
-- `src/componentes/vistas/`: páginas de cada ruta. `src/componentes/layout/`: cabecera, pie y logo. `src/componentes/parcelas/`: formulario, listas, diálogos y ficha. La raíz de `src/componentes/` conserva las piezas compartidas (`Dialogo`, `Resumen`, `AlertasActivas`, `GraficoHumedad`, `enlaces.js`).
-- `src/utilidades/`: lógica pura, sin Supabase ni DOM (`alertas.js`, `csv.js`, `geometria.js`). `src/datos/`: llamadas a Supabase y descarga de CSV (`supabase.js`, `parcelas.js`, `lecturas.js`, `alertas.js`, `cultivos.js`, `csv.js`, `datosEjemplo.js`). No mezclar las dos capas.
-- `src/config/navegacion.js`: rutas y visibilidad de la navegación. `src/hooks/`: sesión, ruta y carga del panel. `src/supabaseClient.js` y `src/styles.css` se quedan en la raíz de `src/`. Los estilos por dominio viven en `src/estilos/` y se importan desde `styles.css` en ese orden.
+- `src/componentes/vistas/`: páginas de cada ruta. `src/componentes/layout/`: cabecera, pie y logo. `src/componentes/parcelas/`: formulario, listas, diálogos y ficha (incluido `DialogoMeteo.jsx`). La raíz de `src/componentes/` conserva las piezas compartidas (`Dialogo`, `Resumen`, `AlertasActivas`, `GraficoHumedad`, `enlaces.js`).
+- `src/utilidades/`: lógica pura, sin Supabase ni DOM (`alertas.js`, `meteo.js`, `csv.js`, `geometria.js`). `src/datos/`: llamadas a Supabase y descarga de CSV (`supabase.js`, `parcelas.js`, `lecturas.js`, `alertas.js`, `cultivos.js`, `meteo.js`, `csv.js`, `datosEjemplo.js`). No mezclar las dos capas.
+- `src/config/navegacion.js`: rutas y visibilidad de la navegación. `src/hooks/`: sesión, ruta, carga del panel y previsión (`useSesion`, `useRuta`, `usePanel`, `useMeteo`). `src/supabaseClient.js` y `src/styles.css` se quedan en la raíz de `src/`. Los estilos por dominio viven en `src/estilos/` y se importan desde `styles.css` en ese orden (`meteo.css` después de `dialogos.css`).
 - `public/agrimind_logo.svg` se sirve en `/agrimind_logo.svg`; `supabase/schema.sql` es el único SQL del proyecto; `dist/` es generado e ignorado.
 
 ## Arranque y navegación
@@ -20,7 +20,7 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 - `index.html` en la raíz carga `/src/main.jsx` (`createRoot`), **no** `main.js`. No hay servidor propio ni endpoints `/api/*`.
 - `useSesion` (`src/hooks/`) resuelve `getSession()` antes de pintar, ignora el `INITIAL_SESSION` posterior del listener y serializa cambios en una cola. No dupliques ese flujo al tocar autenticación.
 - `useRuta`: hash `#/inicio`, `#/acceso`, `#/panel`, `#/mapa`, `#/privacidad` y `#/acceso?tab=registro`; sin sesión panel y mapa → acceso, con sesión acceso → panel. Privacidad es pública. Las vistas siguen ocultas hasta conocer la sesión (`App.jsx`).
-- `usePanel` carga parcelas + alertas con `Promise.allSettled` y usa `generacionRef` para descartar respuestas obsoletas; conserva ese patrón al recargar.
+- `usePanel` carga parcelas + alertas con `Promise.allSettled` y usa `generacionRef` para descartar respuestas obsoletas; conserva ese patrón al recargar. `useMeteo` sigue el mismo patrón, carga solo con el panel visible y firma las parcelas por `id + latitud + longitud` para no repetir peticiones al renombrar o medir.
 - `window.supabase` queda expuesto a propósito solo en desarrollo; no existe en producción.
 
 ## Datos y reglas de negocio
@@ -29,7 +29,7 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 - No meter parcelas de ejemplo en SQL: los inserta el botón de `Panel.jsx` mediante `insertarEjemplos()` (`src/datos/parcelas.js` → `datosEjemplo.js`). El catálogo de cultivos sí se siembra en SQL con `ON CONFLICT DO NOTHING`.
 - `evaluarParcela()` en `src/utilidades/alertas.js` es pura (se reexporta desde `src/datos/alertas.js` por compatibilidad); umbrales históricos en `UMBRALES` (20/30/70/80). Si los cambias, actualiza los tokens de `src/estilos/tokens.css`, las franjas `bandasUmbral` en `src/componentes/GraficoHumedad.jsx` y los valores por defecto de `supabase/schema.sql`.
 - Guardar lectura (`src/datos/lecturas.js`): el cliente solo inserta en `lecturas`; el trigger `on_lectura_inserted` calcula el estado, actualiza `humedad_suelo` y `estado` en `parcelas`, y sincroniza alertas de forma atómica. No elimines el índice único parcial `(parcela_id, tipo) where estado = 'activa'` ni su `ON CONFLICT`: cubre dobles clics y pestañas concurrentes.
-- `evaluarParcela` ya acepta `prevision.probabilidadLluvia24h` (lluvia ≥ 60 % cambia el mensaje), pero no hay integración con Open-Meteo ni módulo de clima.
+- Meteo (`src/datos/meteo.js` + `src/utilidades/meteo.js`): Open-Meteo se consulta **desde el navegador** a `https://api.open-meteo.com/v1/forecast` con las coordenadas de cada parcela, sin proxy, sin `apikey` y sin variables `VITE_*` adicionales. Solo se envían coordenadas redondeadas; nunca `user_id`, el nombre de la parcela ni datos de la cuenta. Agrupa y deduplica coordenadas, trocea en lotes de 50 y cachea 20 min en memoria + `localStorage` (`agrimind:meteo:v1`, purga >7 días). No añadas polling. `src/utilidades/meteo.js` es puro (códigos WMO, ventana de 24 h, umbrales `UMBRALES_METEO`, avisos y `evaluarRiegoConMeteo`); `evaluarRiegoConMeteo` reutiliza `evaluarParcela` con `probabilidadLluvia24h` (lluvia ≥ 60 % cambia el mensaje de humedad baja). Los avisos son orientativos y no sustituyen a los oficiales. Atribución CC BY 4.0 visible («Datos meteorológicos de Open-Meteo»). Esta funcionalidad no requiere cambios de esquema, RLS, triggers ni `supabase/schema.sql`.
 - CSV generado en el cliente con BOM, separador `;` y comillas dobles para Excel en español; conserva ese formato.
 
 ## Convenciones y operación

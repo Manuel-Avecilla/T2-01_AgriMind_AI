@@ -19,6 +19,7 @@ La aplicación no incluye pasarela de pago, sensores IoT reales ni modelos de IA
 - **Gráfica:** evolución de la humedad con Chart.js, franjas de color según los umbrales efectivos de la parcela, escala 0–100 % y *tooltip* con el pH. Chart.js se carga de forma diferida.
 - **Alertas explicables:** la base de datos crea o actualiza la alerta al insertar una lectura; cada una muestra su motivo (p. ej. «Humedad 18 % < umbral 20 % (crítico)») y se puede **resolver** o **descartar**.
 - **Panel resumen:** contadores de parcelas totales, en verde, amarillo y rojo, y de alertas activas, derivados de los datos cargados sin estado duplicado.
+- **Meteo por parcela:** previsión de [Open-Meteo](https://open-meteo.com/) para las coordenadas de cada parcela: tiempo actual, próximas 24 h, 7 días, humedad y temperatura del suelo, avisos derivados y recomendación de riego. Se consulta desde el navegador, con peticiones agrupadas y caché de 20 minutos; no necesita clave de API y muestra la atribución CC BY 4.0.
 - **Exportación:** CSV de parcelas y de lecturas por parcela, generado en el cliente con BOM, separador `;` y comillas dobles para Excel en español.
 - **Accesibilidad y diseño:** interfaz en español, navegación por teclado, `aria-live` para avisos y cambios de vista, foco al navegar, tabla adaptada a fichas en móvil, tipografía Public Sans y tokens de marca propios.
 
@@ -32,6 +33,7 @@ La aplicación no incluye pasarela de pago, sensores IoT reales ni modelos de IA
 | Auth y base de datos | **Supabase** (Postgres + Auth + RLS) mediante `@supabase/supabase-js` v2 |
 | Gráficas | **Chart.js 4** |
 | Mapas | **Leaflet 1.9.4** + **@geoman-io/leaflet-geoman-free 2.20.8**; capas EOX Sentinel-2 cloudless y OpenStreetMap |
+| Meteo | **Open-Meteo** (API pública, sin clave) consultada desde el navegador |
 | Tipografía | `@fontsource-variable/public-sans` |
 | Despliegue | **Vercel** (plan Hobby). No hay servidor propio ni endpoints `/api/*` |
 | Entorno de desarrollo | pnpm 9.15.9 y OpenCode con MCPs y skills (ver más abajo) |
@@ -91,6 +93,7 @@ src/
 │   ├── tablas.css          # tabla y su vista de fichas en móvil
 │   ├── menu-acciones.css   # menú flotante de acciones
 │   ├── dialogos.css        # diálogos, historial y gráfico
+│   ├── meteo.css           # celda y diálogo de previsión meteorológica
 │   ├── acceso.css          # caja de login, Google y contraseña
 │   ├── carga.css           # pantalla de arranque
 │   ├── mapa.css            # mapa, paneles flotantes y Leaflet
@@ -100,9 +103,11 @@ src/
 ├── hooks/
 │   ├── useSesion.js        # sesión resuelta antes de pintar; cola de cambios
 │   ├── useRuta.js          # rutas hash, títulos, foco y redirecciones
-│   └── usePanel.js         # carga parcelas + alertas en paralelo y recarga
+│   ├── usePanel.js         # carga parcelas + alertas en paralelo y recarga
+│   └── useMeteo.js         # previsión del panel, firma de parcelas y recarga
 ├── utilidades/             # funciones puras: sin Supabase ni DOM
 │   ├── alertas.js          # UMBRALES, umbralesDeParcela y evaluarParcela
+│   ├── meteo.js            # códigos WMO, resumen 24 h, avisos y riego
 │   ├── csv.js              # nombreArchivo
 │   └── geometria.js        # validación GeoJSON, color, centroide y bounds
 ├── datos/                  # acceso a Supabase y exportación al navegador
@@ -111,13 +116,14 @@ src/
 │   ├── lecturas.js         # historial y guardado de lecturas
 │   ├── alertas.js          # consulta, resolución y descarte de alertas
 │   ├── cultivos.js         # catálogo de cultivos
+│   ├── meteo.js            # Open-Meteo: URL, normalización y caché
 │   ├── csv.js              # generación y descarga de CSV
 │   └── datosEjemplo.js     # parcelas y lecturas del botón de demo
 └── componentes/
     ├── vistas/             # páginas completas: Inicio, Acceso, Panel, Mapa, Privacidad
     ├── layout/             # estructura compartida: Cabecera, Pie, Logo
     ├── parcelas/           # formulario, listas, diálogos y ficha de parcela
-    ├── Dialogo.jsx         # diálogo base, compartido por los tres modales
+    ├── Dialogo.jsx         # diálogo base, compartido por los modales
     ├── Resumen.jsx         # contadores derivados del panel
     ├── AlertasActivas.jsx  # resolver / descartar
     ├── GraficoHumedad.jsx  # Chart.js con franjas de umbral
@@ -136,6 +142,7 @@ La convención es sencilla: `vistas/` contiene lo que se ve en cada ruta, `layou
 - **Datos** ([`src/hooks/usePanel.js`](src/hooks/usePanel.js)): `usePanel` carga parcelas y alertas con `Promise.allSettled`, descarta respuestas obsoletas con `generacionRef` y expone `recargar()` tras cada cambio. Las vistas solo reciben props.
 - **Mapa** ([`src/componentes/vistas/Mapa.jsx`](src/componentes/vistas/Mapa.jsx)): se monta solo en `#/mapa`, inicializa Leaflet con `useEffect` y refs, carga Geoman de forma dinámica y limpia mapa y listeners al salir. El formulario global se convierte en panel lateral en esta vista para no bloquear el dibujo.
 - **Base de datos:** `profiles`, `cultivos`, `parcelas`, `lecturas` y `alertas`, filtradas por `auth.uid()` mediante RLS. `user_id` lo pone el `default auth.uid()` de la tabla y el cliente nunca lo envía. La vista `parcelas_con_umbrales` expone los umbrales efectivos (personalizados > cultivo > históricos).
+- **Meteo:** [`src/datos/meteo.js`](src/datos/meteo.js) consulta `https://api.open-meteo.com/v1/forecast` desde el navegador con las coordenadas de cada parcela, sin proxy ni clave. Las peticiones se agrupan por coordenadas redondeadas y se trocean en lotes de 50; una caché de 20 minutos en memoria y `localStorage` (`agrimind:meteo:v1`) evita llamadas repetidas y se purga a los 7 días. [`src/utilidades/meteo.js`](src/utilidades/meteo.js) es puro: traduce los códigos WMO y deriva avisos y recomendaciones. `useMeteo` carga solo con el panel visible y no bloquea la tabla; un fallo de Open-Meteo no rompe parcelas ni alertas. El servicio es gratuito para uso no comercial (≈10.000 peticiones/día); se envía solo la coordenada, nunca el usuario ni el nombre de la parcela. Atribución obligatoria: «Datos meteorológicos de Open-Meteo (CC BY 4.0)».
 
 ### Semáforo y alertas
 
@@ -151,6 +158,8 @@ La convención es sencilla: `vistas/` contiene lo que se ve en cada ruta, `layou
 
 Si cambias los umbrales históricos, actualiza también los tokens de color de `src/estilos/tokens.css`, las franjas `bandasUmbral` de `src/componentes/GraficoHumedad.jsx` y los valores por defecto de `supabase/schema.sql`. Cada alerta guarda su causa.
 
+**Meteo y recomendación de riego:** `evaluarRiegoConMeteo(parcela, prevision)` reutiliza `evaluarParcela()` y `umbralesDeParcela()` y le pasa `prevision.evaluacion.probabilidadLluvia24h`; con lluvia ≥ 60 % el mensaje de humedad baja pasa a «Espera a la lluvia prevista». Los avisos meteorológicos son orientativos (lluvia, tormenta, rachas, helada, calor, UV, ET0, nieve y niebla) y no sustituyen a los avisos oficiales. Los umbrales viven en `UMBRALES_METEO` (`src/utilidades/meteo.js`).
+
 **Flujo al guardar una lectura** ([`src/datos/lecturas.js`](src/datos/lecturas.js)): el cliente inserta la lectura y el trigger `on_lectura_inserted` de la BD calcula el estado, actualiza la caché de la parcela y crea o actualiza la alerta en una sola escritura atómica. Existe un índice único parcial `(parcela_id, tipo) where estado = 'activa'` con `ON CONFLICT` que evita duplicados por doble clic o pestañas concurrentes: **no lo elimines**.
 
 ## Variables de entorno y seguridad
@@ -161,6 +170,7 @@ Si cambias los umbrales históricos, actualiza también los tokens de color de `
 | `VITE_SUPABASE_ANON_KEY` | `.env` local y Vercel | Sí, por diseño | Clave pública; segura **solo mientras RLS esté activo** |
 
 - Nunca uses la clave `service_role` en el cliente ni la subas a Git: `.env` está en `.gitignore` y solo se versiona `.env.example`.
+- Open-Meteo no necesita clave. Envía solo coordenadas redondeadas: no añadas `apikey`, `service_role`, variables `VITE_*`, `user_id` ni el nombre de la parcela a la petición.
 - `user_id` lo rellena el `default auth.uid()` de la tabla; el cliente nunca lo envía.
 - Si se añade un asistente IA, la clave del modelo irá solo en variables de entorno de Vercel **sin** prefijo `VITE_`.
 - Tras cualquier cambio de esquema, pasa los *advisors* de seguridad de Supabase.
@@ -181,7 +191,6 @@ La memoria del proyecto, el enunciado de la tarea, la justificación de herramie
 
 ## Trabajo futuro
 
-- **Clima:** previsión de Open-Meteo y recomendación de riego por parcela. `evaluarParcela` ya acepta `prevision.probabilidadLluvia24h` (lluvia ≥ 60 % cambia el mensaje de humedad baja), pero todavía no hay integración ni módulo de clima.
 - **Extras opcionales:** asistente IA con la clave del modelo en Vercel (sin prefijo `VITE_`) o consulta por voz con Web Speech API.
 - Fuera de alcance: pasarela de pago, sensores IoT reales, procesado propio de imágenes Sentinel, CNN, aprendizaje por refuerzo, cooperativas multiusuario, app móvil nativa y modo sin conexión.
 

@@ -1,9 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { exportarParcelas } from '../../datos/csv.js';
+import { describirCodigoTiempo } from '../../utilidades/meteo.js';
 
 const ETIQUETAS = { verde: 'Verde', amarillo: 'Amarillo', rojo: 'Rojo' };
 const DURACION_CIERRE = 150; // Coincide con la transición de .menu-acciones en styles.css.
+const formatoMeteo = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+
+/** Resumen compacto de la celda Meteo a partir de `PrevisionParcela`. */
+function resumirCeldaMeteo(prevision) {
+  const descripcion = describirCodigoTiempo(prevision?.actual?.codigoTiempo);
+  const temperatura = prevision?.actual?.temperatura;
+  const probabilidad = prevision?.evaluacion?.probabilidadLluvia24h;
+  const avisos = Array.isArray(prevision?.evaluacion?.avisos) ? prevision.evaluacion.avisos.length : 0;
+  return { descripcion, temperatura, probabilidad, avisos };
+}
 
 export function ListaParcelas({
   parcelas,
@@ -14,6 +25,9 @@ export function ListaParcelas({
   onMedir,
   onHistorial,
   onEjemplos,
+  meteoPorParcela = {},
+  meteoCargando = false,
+  onMeteo = () => {},
 }) {
   // Abierto = icono/aria al instante; montado = ciclo de vida del portal; visible = animación.
   const [menuAbiertoId, setMenuAbiertoId] = useState(null);
@@ -171,6 +185,7 @@ export function ListaParcelas({
               <th>Cultivo</th>
               <th className="num">Superficie</th>
               <th className="num">Humedad</th>
+              <th className="num">Meteo</th>
               <th className="num">Ubicación</th>
               <th>Estado</th>
               <th>Notas</th>
@@ -186,6 +201,53 @@ export function ListaParcelas({
                 ? '—'
                 : `${Number(parcela.humedad_suelo)} %`;
               const abierto = menuAbiertoId === parcela.id;
+              const tieneUbicacion = parcela.latitud != null && parcela.longitud != null;
+              const prevision = meteoPorParcela?.[parcela.id] ?? null;
+              const resumenMeteo = prevision ? resumirCeldaMeteo(prevision) : null;
+
+              let contenidoMeteo;
+              if (!tieneUbicacion) {
+                contenidoMeteo = <span className="meteo-estado">Sin ubicación</span>;
+              } else if (resumenMeteo) {
+                const { descripcion, temperatura, probabilidad, avisos } = resumenMeteo;
+                const tempTexto = temperatura == null
+                  ? 'sin temperatura'
+                  : `${formatoMeteo.format(temperatura)} °C`;
+                const probTexto = probabilidad == null
+                  ? 'sin datos de lluvia'
+                  : `${formatoMeteo.format(probabilidad)} % de lluvia en 24 h`;
+                const avisosTexto = `${avisos} ${avisos === 1 ? 'aviso' : 'avisos'}`;
+                contenidoMeteo = (
+                  <button
+                    type="button"
+                    className="meteo-boton"
+                    title={descripcion.etiqueta}
+                    aria-label={`Ver previsión de ${parcela.nombre}: ${tempTexto}, ${probTexto}, ${avisosTexto}`}
+                    onClick={() => onMeteo(parcela)}
+                  >
+                    <span className="meteo-icono" aria-hidden="true">{descripcion.icono}</span>
+                    <span className="meteo-temp">{temperatura == null ? '—' : `${formatoMeteo.format(temperatura)} °C`}</span>
+                    <span className="meteo-lluvia" aria-hidden="true">
+                      {probabilidad == null ? '· —' : `· ${formatoMeteo.format(probabilidad)} %`}
+                    </span>
+                    {avisos > 0 && <span className="meteo-contador-avisos" aria-hidden="true">{avisos}</span>}
+                  </button>
+                );
+              } else {
+                const cargandoCelda = Boolean(meteoCargando);
+                contenidoMeteo = (
+                  <button
+                    type="button"
+                    className="meteo-boton meteo-boton-estado"
+                    aria-busy={cargandoCelda || undefined}
+                    aria-label={`Ver previsión de ${parcela.nombre}: ${cargandoCelda ? 'cargando previsión' : 'no disponible'}`}
+                    onClick={() => onMeteo(parcela)}
+                  >
+                    <span aria-hidden="true">{cargandoCelda ? '…' : '—'}</span>
+                    <span>{cargandoCelda ? 'Cargando…' : 'No disponible'}</span>
+                  </button>
+                );
+              }
 
               return (
                 <tr key={parcela.id} className={parcela.id === editandoId ? 'editando' : undefined}>
@@ -193,6 +255,7 @@ export function ListaParcelas({
                   <td data-label="Cultivo">{parcela.cultivo}</td>
                   <td className="num" data-label="Superficie">{Number(parcela.superficie_ha)} ha</td>
                   <td className="num" data-label="Humedad">{humedad}</td>
+                  <td className="num meteo" data-label="Meteo">{contenidoMeteo}</td>
                   <td className="num ubicacion" data-label="Ubicación">{ubicacion}</td>
                   <td data-label="Estado">
                     <span className={`insignia ${parcela.estado}`}>
@@ -224,6 +287,14 @@ export function ListaParcelas({
           </tbody>
         </table>
       </div>
+      <p className="meteo-atribucion">
+        Datos meteorológicos de{' '}
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+          Open-Meteo
+          <span className="sr-only"> (se abre en una pestaña nueva)</span>
+        </a>{' '}
+        (CC BY 4.0)
+      </p>
       <p id="vacio" className="vacio" hidden={parcelas.length > 0}>
         Aún no hay parcelas. Pulsa «+» para añadir la primera o carga las de ejemplo.
       </p>

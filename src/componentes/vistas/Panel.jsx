@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { borrarParcela, insertarEjemplos } from '../../datos/parcelas.js';
+import { useMeteo } from '../../hooks/useMeteo.js';
 import { AlertasActivas } from '../AlertasActivas.jsx';
 import { Resumen } from '../Resumen.jsx';
 import { DialogoHistorial } from '../parcelas/DialogoHistorial.jsx';
 import { DialogoMedir } from '../parcelas/DialogoMedir.jsx';
+import { DialogoMeteo } from '../parcelas/DialogoMeteo.jsx';
 import { DialogoParcela } from '../parcelas/DialogoParcela.jsx';
 import { ListaParcelas } from '../parcelas/ListaParcelas.jsx';
 
@@ -19,6 +21,7 @@ export function Panel({
 }) {
   const [aviso, setAviso] = useState({ texto: '', esError: false });
   const [dialogo, setDialogo] = useState(null); // { tipo, parcelaId? }
+  const meteo = useMeteo({ parcelas, visible });
 
   // La parcela se deriva del listado para no mostrar datos obsoletos tras una
   // recarga. En 'crear' no hay parcela asociada.
@@ -105,6 +108,9 @@ export function Panel({
             onEjemplos={ejemplos}
             onMedir={(parcela) => abrirDialogo(parcela, 'medir')}
             onHistorial={(parcela) => abrirDialogo(parcela, 'historial')}
+            meteoPorParcela={meteo.porParcela}
+            meteoCargando={meteo.cargando}
+            onMeteo={(parcela) => abrirDialogo(parcela, 'meteo')}
           />
         </main>
 
@@ -138,6 +144,17 @@ export function Panel({
           <DialogoHistorial
             parcela={parcelaDialogo}
             onCerrar={cerrarDialogo}
+          />
+        )}
+        {dialogo?.tipo === 'meteo' && parcelaDialogo && (
+          <DialogoMeteo
+            parcela={parcelaDialogo}
+            prevision={meteo.porParcela[parcelaDialogo.id] ?? null}
+            cargando={meteo.cargando}
+            error={meteo.error}
+            onReintentar={() => meteo.recargar({ forzar: true })}
+            onCerrar={cerrarDialogo}
+            onEditar={() => empezarEdicion(parcelaDialogo)}
           />
         )}
       </div>

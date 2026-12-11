@@ -1,0 +1,210 @@
+@layer components {
+  /* -------------------------------------------------------------------------
+     Celda Meteo de la tabla de parcelas
+  ------------------------------------------------------------------------- */
+  .meteo-boton {
+    @apply inline-flex min-h-11 items-center justify-end gap-1.5 whitespace-nowrap rounded-md border border-transparent px-1.5 text-sm font-medium text-tinta transition-colors hover:border-borde hover:bg-papel sm:min-h-0;
+  }
+  .meteo-boton-estado {
+    @apply text-tinta-suave;
+  }
+  .meteo-icono {
+    @apply text-base leading-none;
+  }
+  .meteo-temp {
+    @apply font-semibold text-marino;
+  }
+  .meteo-lluvia {
+    @apply text-tinta-suave;
+  }
+  .meteo-contador-avisos {
+    @apply inline-flex min-w-5 items-center justify-center rounded-full bg-rojo-suave px-1.5 text-xs font-semibold text-rojo-osc;
+  }
+  .meteo-estado {
+    @apply text-sm text-tinta-suave;
+  }
+
+  /* Atribución (CC BY 4.0) bajo la tabla y en el pie del diálogo. */
+  .meteo-atribucion {
+    @apply mt-2 text-xs text-tinta-suave;
+  }
+  .meteo-atribucion a {
+    @apply font-semibold text-esmeralda-osc underline underline-offset-2 hover:text-esmeralda;
+  }
+
+  /* -------------------------------------------------------------------------
+     Diálogo de detalle
+  ------------------------------------------------------------------------- */
+  .dialogo-meteo {
+    @apply w-[min(100%_-_1rem,760px)] sm:w-[min(100%_-_2rem,760px)];
+  }
+  .meteo-dialogo {
+    @apply mt-2;
+  }
+  .meteo-seccion {
+    @apply mt-5;
+  }
+  .meteo-seccion h3 {
+    @apply m-0 text-base font-semibold text-marino;
+  }
+
+  /* Tiempo actual */
+  .meteo-actual {
+    @apply mt-3 flex items-center gap-3 rounded-lg border border-borde bg-esmeralda-suave/60 p-3;
+  }
+  .meteo-actual-icono {
+    @apply text-3xl leading-none;
+  }
+  .meteo-actual-temp {
+    @apply m-0 text-2xl font-bold leading-tight text-marino;
+  }
+  .meteo-actual-descripcion {
+    @apply m-0 text-sm font-semibold text-marino-2;
+  }
+  .meteo-actual-hora {
+    @apply m-0 text-xs text-tinta-suave;
+  }
+
+  /* Listas de datos (ahora, suelo) */
+  .meteo-datos {
+    @apply mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3;
+  }
+  .meteo-datos dt {
+    @apply text-tinta-suave;
+  }
+  .meteo-datos dd {
+    @apply m-0 font-semibold text-marino;
+  }
+
+  /* Próximas 24 h */
+  .meteo-rejilla {
+    @apply mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4;
+  }
+  .meteo-tarjeta {
+    @apply rounded-lg border border-borde bg-papel p-3;
+  }
+  .meteo-tarjeta-titulo {
+    @apply m-0 text-xs font-semibold uppercase tracking-wide text-tinta-suave;
+  }
+  .meteo-tarjeta-valor {
+    @apply m-0 mt-1 text-xl font-bold text-marino;
+  }
+
+  /* Próximos 7 días */
+  .meteo-dias {
+    @apply m-0 mt-2 list-none border-t border-borde p-0;
+  }
+  .meteo-dia {
+    @apply grid grid-cols-2 items-center gap-x-3 gap-y-1 border-b border-borde py-2 text-sm last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto_auto];
+  }
+  .meteo-dia-fecha {
+    @apply font-semibold capitalize text-marino;
+  }
+  .meteo-dia-temperaturas {
+    @apply text-right sm:text-left;
+  }
+  .meteo-dia-lluvia {
+    @apply text-right text-tinta-suave sm:text-left;
+  }
+  .meteo-etiqueta-tiempo {
+    @apply inline-flex items-center gap-1.5 text-tinta-suave;
+  }
+
+  /* Avisos por nivel: info = esmeralda, aviso = amarillo, peligro = rojo. */
+  .meteo-avisos {
+    @apply m-0 mt-2 list-none p-0;
+  }
+  .meteo-aviso {
+    @apply mt-2 rounded-lg border-l-4 p-3;
+  }
+  .meteo-aviso-info {
+    @apply border-esmeralda bg-esmeralda-suave;
+  }
+  .meteo-aviso-aviso {
+    @apply border-amarillo bg-amarillo-suave;
+  }
+  .meteo-aviso-peligro {
+    @apply border-rojo bg-rojo-suave;
+  }
+  .meteo-aviso-titulo {
+    @apply m-0 flex flex-wrap items-center gap-2 font-semibold text-marino;
+  }
+  .meteo-aviso-nivel {
+    @apply rounded-full border border-current px-2 py-0.5 text-xs font-semibold uppercase tracking-wide;
+  }
+  .meteo-aviso-detalle {
+    @apply m-0 mt-1 text-sm text-tinta;
+  }
+  .meteo-aviso-recomendacion {
+    @apply m-0 mt-1 text-sm font-medium text-tinta-suave;
+  }
+
+  /* Recomendaciones agrarias */
+  .meteo-recomendaciones {
+    @apply m-0 mt-2 list-none p-0 text-sm;
+  }
+  .meteo-recomendaciones li {
+    @apply relative mt-1 pl-5 text-tinta;
+  }
+  .meteo-recomendaciones li::before {
+    content: "";
+    @apply absolute left-1 top-2 h-1.5 w-1.5 rounded-full bg-esmeralda;
+  }
+
+  /* Recomendación de riego */
+  .meteo-riego {
+    @apply mt-3 rounded-lg border-l-4 bg-papel p-3;
+  }
+  .meteo-riego-verde {
+    @apply border-verde;
+  }
+  .meteo-riego-amarillo {
+    @apply border-amarillo;
+  }
+  .meteo-riego-rojo {
+    @apply border-rojo;
+  }
+  .meteo-riego-cabecera {
+    @apply m-0 flex flex-wrap items-center gap-2;
+  }
+  .meteo-riego-mensaje {
+    @apply font-semibold text-marino;
+  }
+  .meteo-riego-causa {
+    @apply m-0 mt-2 text-sm text-tinta-suave;
+  }
+
+  /* Estados de carga, error y sin ubicación */
+  .meteo-vacio {
+    @apply rounded-lg border border-borde bg-papel p-4 text-sm text-tinta-suave;
+  }
+  .meteo-reintento {
+    @apply mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amarillo-claro bg-amarillo-suave p-3 text-sm text-amarillo-osc;
+  }
+
+  /* Pie del diálogo */
+  .meteo-pie {
+    @apply mt-5 border-t border-borde pt-3;
+  }
+  .meteo-aviso-legal {
+    @apply m-0 mt-1 text-xs text-tinta-suave;
+  }
+}
+
+@media (max-width: 640px) {
+  .meteo-dialogo {
+    @apply mt-1;
+  }
+  .meteo-rejilla {
+    @apply gap-2;
+  }
+  .meteo-datos {
+    @apply grid-cols-2;
+  }
+  .meteo-dia {
+    @apply gap-x-2;
+  }
+  .meteo-actual-temp {
+    @apply text-xl;
+  }
+}
