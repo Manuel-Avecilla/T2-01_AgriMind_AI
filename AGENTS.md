@@ -38,3 +38,12 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 - Cambios pequeños, un archivo o función por petición; no reescribir lo que ya funciona. Estilo de trabajo: plan breve → confirmación → implementación → verificación con build → commit por cambio.
 - `opencode.json` define el plugin DCP y los MCPs remotos Supabase (limitado por `project_ref` y `features`) y Vercel; las skills viven en `.opencode/skills/`. No instalar MCPs ni skills que no se vayan a usar: el enunciado lo exige.
 - Despliegue sin `vercel.json`: Vercel detecta Vite. Definir las dos variables `VITE_*` en Vercel y registrar la URL como Site URL y Redirect URL en Supabase Auth. El plan gratuito pausa proyectos inactivos: reactivar antes de una demo.
+
+## Política de trabajo con agentes
+
+- Se trabaja **solo en `main`**. No crear ramas `feature/`, `improvement/`, `fix/` ni otras.
+- **Sin push**. Los commits sí se hacen al cerrar cambios (cuando corresponda).
+- **Ejecución lineal**: un solo agente/subagente a la vez; esperar su resultado antes de lanzar el siguiente.
+- **Sin flujo fijo**: el orquestador elige el agente más adecuado según la tarea y puede alternar (por ejemplo, llamar a `tester` a mitad de desarrollo y volver a `backend`/`frontend`).
+- Toda petición que implique cambios pasa por **OpenSpec + plan revisado en Plannotator** antes de implementar. El planificador prepara/envía el plan en Plannotator y la implementación solo continúa tras aprobación del usuario.
+
