@@ -6,17 +6,17 @@
 
 ## 0. Resumen
 
-| Tipo | Herramienta | Para qué se usa en AgriMind | Fase |
-|---|---|---|---|
-| **Skill** | `supabase` (supabase/agent-skills) | Esquema, RLS y Auth bien hechos | 1, 3 |
-| **Skill** | `frontend-design` (anthropics/skills) | Interfaz cuidada, no genérica | 2, 5 |
-| **MCP** | Supabase MCP | El agente crea tablas, consulta datos y revisa la seguridad | 1, 3, 5 |
-| **MCP** | Vercel MCP | El agente consulta proyectos, despliegues y logs | 4, 8 |
-| **Provider** | OpenCode Zen (modelos gratuitos) | Modelo que programa la app | Todas |
-| **Plugin** | Vercel plugin para OpenCode | Conocimiento y comandos de Vercel en el agente | 4 |
-| **Plugin** | Dynamic Context Pruning (DCP) | Ahorra contexto en sesiones largas con modelos gratuitos | Todas |
+| Tipo | Herramienta | Para qué se usa en AgriMind |
+|---|---|---|
+| **Skill** | `supabase` (supabase/agent-skills) | Esquema, RLS y Auth bien hechos |
+| **Skill** | `frontend-design` (anthropics/skills) | Interfaz cuidada, no genérica |
+| **MCP** | Supabase MCP | El agente crea tablas, consulta datos y revisa la seguridad |
+| **MCP** | Vercel MCP | El agente consulta proyectos, despliegues y logs |
+| **Provider** | OpenCode Zen (modelos gratuitos) | Modelo que programa la app |
+| **Plugin** | Vercel plugin para OpenCode | Conocimiento y comandos de Vercel en el agente |
+| **Plugin** | Dynamic Context Pruning (DCP) | Ahorra contexto en sesiones largas con modelos gratuitos |
 
-Opcionales (instalar **solo si se van a usar**): skill `supabase-postgres-best-practices`, MCP Context7 y, en la Fase 7, un provider para el asistente de la app.
+Opcionales (instalar **solo si se van a usar**): skill `supabase-postgres-best-practices`, MCP Context7 y un provider para el asistente de la app.
 
 > ⚠️ El ecosistema de OpenCode cambia rápido: comandos, nombres y modelos gratuitos se han comprobado al redactar este archivo, pero hay que verificarlos al instalar.
 
@@ -38,7 +38,7 @@ Una carpeta con instrucciones (`SKILL.md`) y, a veces, scripts y recursos que el
   Elegir la skill `supabase` y OpenCode como agente cuando lo pregunte el instalador (si pregunta por el ámbito, elegir proyecto).
 - **Credenciales:** ninguna.
 - **Por qué esta:** el punto débil de un modelo gratuito es la seguridad (RLS olvidado, claves mal usadas). Esta skill ataca justo ese riesgo.
-- **Dónde se usa:** Fase 1 (schema y políticas) y Fase 3 (Auth).
+- **Dónde se usa:** esquema y políticas de la base de datos, y autenticación (Auth).
 - **Evidencia para la presentación:** captura del agente cargando la skill y comparación entre el SQL que genera con ella y sin ella (por ejemplo, políticas RLS presentes o ausentes).
 
 ### 1.2 `frontend-design` (anthropics/skills)
@@ -52,7 +52,7 @@ Una carpeta con instrucciones (`SKILL.md`) y, a veces, scripts y recursos que el
   Si el nombre no coincide, usar el modo interactivo (`npx skills add anthropics/skills`) y elegirla de la lista.
 - **Credenciales:** ninguna.
 - **Por qué esta:** el enunciado pide una interfaz cuidada y la marca AgriMind tiene paleta definida (azul marino, verde esmeralda, naranja). La skill ayuda a aplicarla con coherencia.
-- **Dónde se usa:** Fase 2 (rediseño de la página) y Fase 5 (panel, tarjetas de alerta, gráfica).
+- **Dónde se usa:** rediseño de la página, el panel, las tarjetas de alerta y la gráfica.
 - **Evidencia:** captura «antes y después» de la interfaz.
 
 **Comprobar que están activas:** abrir OpenCode y preguntar «¿qué skills tienes disponibles?».
@@ -147,10 +147,10 @@ El proveedor que ofrece los modelos de IA a tu entorno de desarrollo. OpenCode s
   - Frente a **claves propias de OpenAI/Anthropic**: no requiere tarjeta ni pagar por token.
   - Frente a **modelos locales (Ollama)**: no exige un ordenador potente.
   - Frente a **otros proveedores con capa gratuita**: ya viene integrado de forma nativa en OpenCode y destaca por su latencia mínima (respuestas casi instantáneas).
-- **Limitaciones a mencionar con honestidad:** en el nivel gratuito tiene límites estrictos de tokens por minuto (TPM) y peticiones diarias (puede dar errores de límite si se envían archivos muy grandes de golpe), los modelos abiertos pueden ser menos fiables en tareas muy largas y, en el plan gratuito, los datos pueden usarse según sus condiciones de servicio. Por eso en el plan se trabaja por fases pequeñas y sin datos sensibles.
+- **Limitaciones a mencionar con honestidad:** en el nivel gratuito tiene límites estrictos de tokens por minuto (TPM) y peticiones diarias (puede dar errores de límite si se envían archivos muy grandes de golpe), los modelos abiertos pueden ser menos fiables en tareas muy largas y, en el plan gratuito, los datos pueden usarse según sus condiciones de servicio. Por eso conviene trabajar en tareas pequeñas y sin datos sensibles.
 - **Evidencia:** captura de `/models` mostrando el modelo elegido y comparación de un mismo prompt con dos modelos distintos.
 
-*Opcional (Fase 7, asistente dentro de la app):* para que la propia aplicación responda a los usuarios hace falta otro provider llamado desde `api/asistente.js` con la clave guardada en Vercel. Una opción razonable es **OpenRouter** con un modelo marcado como gratuito. Comprobar sus límites antes de usarlo. Si no se hace la Fase 7, no se instala ni se menciona.
+*Opcional (asistente dentro de la app):* para que la propia aplicación responda a los usuarios hace falta otro provider llamado desde `api/asistente.js` con la clave guardada en Vercel. Una opción razonable es **OpenRouter** con un modelo marcado como gratuito. Comprobar sus límites antes de usarlo. Si no se implementa el asistente, no se instala ni se menciona.
 
 ---
 
@@ -170,7 +170,7 @@ Una extensión que se carga al iniciar OpenCode y amplía el propio agente (coma
   Según su documentación se activa solo, sin configuración adicional. Reiniciar OpenCode tras instalarlo.
 - **Cómo se usa:** funciona en segundo plano. Se nota al pedir tareas de despliegue («prepara el proyecto para Vercel y dime qué variables de entorno hay que definir»).
 - **Por qué este:** aporta algo distinto al Vercel MCP: el **plugin da conocimiento**, el **MCP da acceso a tu cuenta**. No se instalan además las skills de Vercel porque duplicarían lo que ya hace el plugin.
-- **Dónde se usa:** Fase 4 (primer despliegue) y Fase 8.
+- **Dónde se usa:** el primer despliegue.
 - **Evidencia:** captura de la instalación y de una respuesta del agente con y sin el plugin.
 
 ### 4.2 Dynamic Context Pruning (`@tarquinen/opencode-dcp`)
@@ -185,8 +185,22 @@ Una extensión que se carga al iniciar OpenCode y amplía el propio agente (coma
 - **Cómo se usa:** funciona solo con valores por defecto. El comando `/dcp` muestra el panel y el desglose de tokens por categoría y el ahorro conseguido.
 - **Por qué este:** resuelve una limitación real del entorno gratuito y es **independiente** del resto de herramientas (no duplica nada).
 - **Aviso:** el autor indica que el desarrollo del plugin ha pasado a un proyecto nuevo (Sleev), pero el plugin sigue disponible. Si falla, desinstalarlo y no mencionarlo como usado.
-- **Dónde se usa:** todas las fases, sobre todo la 5 y la 6.
+- **Dónde se usa:** sesiones largas, sobre todo con muchas lecturas de archivos y respuestas de MCPs.
 - **Evidencia:** captura de `/dcp` con los tokens ahorrados en una sesión larga.
+
+### 4.3 Plannotator (`@plannotator/opencode`)
+- **Funcionalidad:** abre una interfaz visual en el navegador para revisar, subrayar, comentar y aprobar o rechazar los planes del agente antes de que modifique el código.
+- **Problema que resuelve:** evita que el agente aplique cambios masivos o rompa restricciones críticas de la arquitectura (como índices de base de datos, flujos de sesión o funciones puras) al ejecutar un plan directamente sin supervisión granular.
+- **Dónde conseguirlo:** `plannotator.ai` (repositorio `github.com/backnotprop/plannotator` y paquete npm `@plannotator/opencode`).
+- **Instalación:**
+  Instalar el binario y los comandos slash desde la terminal:
+  ```bash
+  curl -fsSL https://plannotator.ai/install.sh | bash
+  ```
+- **Cómo se usa:** al cambiar al agente **Plan** (`Tab`) y pedirle una planificación, se abre automáticamente una pestaña en el navegador cuando envía el plan (`submit_plan`), permitiendo añadir anotaciones sobre fragmentos concretos y devolverlas como correcciones. También incluye comandos como `/plannotator-review` o `/plannotator-annotate`.
+- **Por qué este:** actúa como una **capa de control humano previo a la ejecución**, complementando a los MCPs (acceso a datos) y a DCP (gestión de contexto) sin solaparse con ninguno.
+- **Dónde se usa:** planificación de nuevas funcionalidades con impacto en varias capas del proyecto (por ejemplo, integrar la previsión de Open-Meteo en `evaluarParcela` y en la interfaz).
+- **Evidencia:** captura de la interfaz web de Plannotator con comentarios añadidos sobre un plan generado y de la respuesta del agente ajustando el plan tras recibirlos.
 
 ---
 
@@ -226,8 +240,8 @@ El plugin de Vercel se añade con su propio comando (`opencode plugin add github
 2. Crear `AGENTS.md` y `opencode.json` básico en el proyecto.
 3. Añadir los **plugins**: DCP y Vercel plugin. Reiniciar OpenCode.
 4. Instalar las **skills**: `supabase` y `frontend-design`.
-5. Crear el proyecto de Supabase y añadir el **Supabase MCP** (cuando exista el `project_ref`, al inicio de la Fase 1).
-6. Añadir el **Vercel MCP** (antes de la Fase 4).
+5. Crear el proyecto de Supabase y añadir el **Supabase MCP** (cuando exista el `project_ref`).
+6. Añadir el **Vercel MCP**.
 7. Verificar: `opencode mcp list`, `/dcp` y la pregunta «¿qué skills tienes?».
 
 ---
