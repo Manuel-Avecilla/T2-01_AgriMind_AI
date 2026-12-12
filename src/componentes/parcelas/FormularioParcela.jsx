@@ -90,6 +90,7 @@ export function FormularioParcela({
   const geometriaActual = geometria !== undefined ? geometria : (editando?.geometria ?? null);
   const colorInicial = color !== undefined ? color : editando?.color;
   const [campos, setCampos] = useState(() => camposIniciales(usoMapa));
+  const [geometriaBorrador, setGeometriaBorrador] = useState(null);
   const [cultivos, setCultivos] = useState([]);
   const [cargandoCultivos, setCargandoCultivos] = useState(true);
   const [errorCultivos, setErrorCultivos] = useState('');
@@ -112,7 +113,13 @@ export function FormularioParcela({
       // Alta: si hay un borrador vigente de este propósito (p. ej. se vuelve del
       // dibujo de la ubicación en el mapa), se restaura; si no, formulario vacío.
       const borrador = usoMapa ? null : consumirBorrador({ proposito: 'crear', parcelaId: null });
-      setCampos(borrador ? { ...camposIniciales(usoMapa), ...borrador } : camposIniciales(usoMapa));
+      if (borrador) {
+        setCampos({ ...camposIniciales(usoMapa), ...borrador.campos });
+        setGeometriaBorrador(borrador.geometria ?? null);
+      } else {
+        setCampos(camposIniciales(usoMapa));
+        setGeometriaBorrador(null);
+      }
     } else {
       const base = {
         id: editando.id ?? '',
@@ -131,10 +138,17 @@ export function FormularioParcela({
         humedad_critica_alta_custom: editando.humedad_critica_alta_custom == null ? '' : String(editando.humedad_critica_alta_custom),
         notas: editando.notas ?? '',
       };
-      // Edición: el borrador solo aporta la ubicación («Dibujar parcela»); el
-      // resto de los campos sale de la parcela existente.
+      // Edición: si existe borrador vigente, se mezclan todos los campos pendientes del
+      // borrador sobre los datos de la parcela (excepto id); se conserva la geometría del borrador.
       const borrador = usoMapa ? null : consumirBorrador({ proposito: 'editar', parcelaId: editando?.id ?? null });
-      setCampos(borrador ? { ...base, latitud: borrador.latitud ?? '', longitud: borrador.longitud ?? '' } : base);
+      if (borrador) {
+        // El id nunca se toma del borrador: sigue siendo el de la parcela editada.
+        setCampos({ ...base, ...(borrador.campos ?? {}), id: base.id });
+        setGeometriaBorrador(borrador.geometria ?? null);
+      } else {
+        setCampos(base);
+        setGeometriaBorrador(null);
+      }
     }
     nombreRef.current?.focus({ preventScroll: true });
   }, [editando?.id, usoMapa]);
@@ -205,6 +219,8 @@ export function FormularioParcela({
       return;
     }
 
+    const geometriaPanel = !usoMapa && esGeometriaValida(geometriaBorrador) ? geometriaBorrador : null;
+
     if (usoMapa && !esGeometriaValida(geometriaActual)) {
       onAvisar('Dibuja el perímetro de la parcela en el mapa antes de guardar.', true);
       return;
@@ -221,8 +237,6 @@ export function FormularioParcela({
 
       const geometriaOriginal = editando?.geometria ?? null;
       if (mismoGeoJSON(geometriaActual, geometriaOriginal)) {
-        // Sin cambios en el dibujo se conservan las coordenadas previas, aunque
-        // fueran introducidas a mano antes de existir el mapa.
         cuerpo.latitud = editando?.latitud == null ? null : Number(editando.latitud);
         cuerpo.longitud = editando?.longitud == null ? null : Number(editando.longitud);
       } else {
@@ -230,6 +244,25 @@ export function FormularioParcela({
         if (centro) {
           cuerpo.latitud = centro.latitud;
           cuerpo.longitud = centro.longitud;
+        }
+      }
+    } else {
+      if (geometriaPanel) {
+        cuerpo.geometria = geometriaPanel;
+        const centro = centroideDePolygon(geometriaPanel);
+        if (centro) {
+          cuerpo.latitud = centro.latitud;
+          cuerpo.longitud = centro.longitud;
+        }
+      } else {
+        // Sin dibujo nuevo del borrador: conservar comportamiento/valores actuales
+        if (editando) {
+          cuerpo.geometria = editando.geometria ?? null;
+          cuerpo.latitud = editando.latitud == null ? null : Number(editando.latitud);
+          cuerpo.longitud = editando.longitud == null ? null : Number(editando.longitud);
+        } else {
+          // Alta sin dibujo: mantener lat/lon del formulario/borrador (null si vacío)
+          // ya vienen en cuerpo
         }
       }
     }
@@ -258,6 +291,7 @@ export function FormularioParcela({
       proposito: editando ? 'editar' : 'crear',
       parcelaId: editando?.id ?? null,
       campos,
+      geometria: geometriaBorrador ?? null,
     });
     window.location.hash = '#/mapa?dibujar=1';
   }

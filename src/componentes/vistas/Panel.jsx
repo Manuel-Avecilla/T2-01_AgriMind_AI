@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { limpiarBorrador } from '../../datos/borrador.js';
+import { limpiarBorrador, leerBorradorVigente } from '../../datos/borrador.js';
 import { borrarParcela, insertarEjemplos } from '../../datos/parcelas.js';
 import { useMeteo } from '../../hooks/useMeteo.js';
 import { AlertasActivas } from '../AlertasActivas.jsx';
@@ -63,6 +63,21 @@ export function Panel({
   useEffect(() => {
     if (!visible) setDialogo(null);
   }, [visible]);
+
+  // Al volver al panel, si hay un borrador vigente, reabrir automáticamente el diálogo.
+  useEffect(() => {
+    if (!visible) return;
+    if (dialogo) return;
+    const borrador = leerBorradorVigente();
+    if (!borrador) return;
+    if (borrador.proposito === 'crear') {
+      setDialogo({ tipo: 'crear' });
+      return;
+    }
+    if (borrador.proposito === 'editar' && borrador.parcelaId) {
+      setDialogo({ parcelaId: borrador.parcelaId, tipo: 'editar' });
+    }
+  }, [visible, dialogo]);
 
   async function borrar(parcela) {
     if (!window.confirm(`¿Borrar la parcela «${parcela.nombre}»? Esta acción no se puede deshacer.`)) return;

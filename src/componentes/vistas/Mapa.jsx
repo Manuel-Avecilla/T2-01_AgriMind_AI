@@ -7,8 +7,9 @@ import {
   centroideDePolygon,
   colorSeguro,
   esGeometriaValida,
+  mismoGeoJSON,
 } from '../../utilidades/geometria.js';
-import { fijarUbicacionEnBorrador } from '../../datos/borrador.js';
+import { guardarGeometriaCaptura } from '../../datos/borrador.js';
 import { borrarParcela } from '../../datos/parcelas.js';
 import { DialogoParcela } from '../parcelas/DialogoParcela.jsx';
 import { FichaParcelaMapa } from '../parcelas/FichaParcelaMapa.jsx';
@@ -136,7 +137,11 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
   function usarUbicacionYVolver() {
     if (!esGeometriaValida(geometria)) return;
     const centro = centroideDePolygon(geometria);
-    if (centro) fijarUbicacionEnBorrador(centro.latitud, centro.longitud);
+    guardarGeometriaCaptura({
+      geometria,
+      latitud: centro?.latitud ?? null,
+      longitud: centro?.longitud ?? null,
+    });
     window.location.hash = '#/panel';
   }
 
@@ -222,23 +227,9 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
           mapa.removeLayer(evento.layer);
           apiRef.current.onGeometria(nuevaGeometria);
         };
-        const alEditar = (evento) => {
-          if (apiRef.current.modo !== 'editar') return;
-          if (evento.layer?.parcelaId !== apiRef.current.seleccionadaId) return;
-          const geometriaEditada = evento.layer?.toGeoJSON?.()?.geometry;
-          if (esGeometriaValida(geometriaEditada)) apiRef.current.onGeometria(geometriaEditada);
-        };
 
         mapa.on('pm:create', alCrear);
-        mapa.on('pm:update', alEditar);
-        mapa.on('pm:edit', alEditar);
-        mapa.on('pm:dragend', alEditar);
-        eventos.push(
-          ['pm:create', alCrear],
-          ['pm:update', alEditar],
-          ['pm:edit', alEditar],
-          ['pm:dragend', alEditar],
-        );
+        eventos.push(['pm:create', alCrear]);
 
         setMapaListo(true);
       })
@@ -291,6 +282,20 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
             direction: 'center',
             className: 'etiqueta-parcela',
           });
+          const alEditarCapa = () => {
+            if (apiRef.current.modo !== 'editar') return;
+            if (layer.parcelaId !== apiRef.current.seleccionadaId) return;
+            const geo = layer.toGeoJSON?.()?.geometry;
+            if (!esGeometriaValida(geo)) return;
+            // Geoman emite varios eventos por un mismo cambio (markerdragend + edit,
+            // y update al deshabilitar/retirar); sin este guard se redibuja de más.
+            if (mismoGeoJSON(geo, apiRef.current.geometria)) return;
+            apiRef.current.onGeometria(geo);
+          };
+          layer.on('pm:edit', alEditarCapa);
+          layer.on('pm:update', alEditarCapa);
+          layer.on('pm:dragend', alEditarCapa);
+          layer.on('pm:markerdragend', alEditarCapa);
         },
       });
       capa.addTo(mapa);

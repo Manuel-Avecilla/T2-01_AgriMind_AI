@@ -31,11 +31,11 @@ function vigente(entrada) {
 
 /**
  * Guarda el borrador del formulario, sobrescribiendo cualquier borrador previo.
- * @param {{ proposito: 'crear' | 'editar', parcelaId: string | null, campos: object }} datos
+ * @param {{ proposito: 'crear' | 'editar', parcelaId: string | null, campos: object, geometria?: object | null }} datos
  *   `campos` es el objeto de estado del formulario tal cual (con latitud/longitud
  *   como strings). No lanza.
  */
-export function guardarBorrador({ proposito, parcelaId, campos }) {
+export function guardarBorrador({ proposito, parcelaId, campos, geometria = null }) {
   try {
     const almacen = globalThis.sessionStorage;
     if (!almacen) return;
@@ -43,6 +43,7 @@ export function guardarBorrador({ proposito, parcelaId, campos }) {
       proposito,
       parcelaId: parcelaId ?? null,
       campos: campos && typeof campos === 'object' ? campos : {},
+      geometria: geometria ?? null,
       ts: Date.now(),
     }));
   } catch {
@@ -52,10 +53,37 @@ export function guardarBorrador({ proposito, parcelaId, campos }) {
 }
 
 /**
- * Devuelve los `campos` del borrador y BORRA la entrada solo si hay un borrador
+ * Devuelve la entrada vigente (sin consumirla) o null si no existe/caducó.
+ * Si está caducada, la purga. No lanza.
+ * @returns {{ proposito: string, parcelaId: string | null, campos: object, geometria: object | null, ts: number } | null}
+ */
+export function leerBorradorVigente() {
+  try {
+    const almacen = globalThis.sessionStorage;
+    if (!almacen) return null;
+    const entrada = leerEntrada();
+    if (!entrada) return null;
+    if (!vigente(entrada)) {
+      limpiarBorrador();
+      return null;
+    }
+    return {
+      proposito: entrada.proposito,
+      parcelaId: entrada.parcelaId ?? null,
+      campos: entrada.campos && typeof entrada.campos === 'object' ? entrada.campos : {},
+      geometria: entrada.geometria ?? null,
+      ts: entrada.ts,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Devuelve { campos, geometria } del borrador y BORRA la entrada solo si hay un borrador
  * vigente que coincide con { proposito, parcelaId }. Si está caducado lo purga y
  * devuelve null; si no coincide, no lo consume. No lanza.
- * @returns {object | null} campos del borrador o null si no había nada que consumir
+ * @returns {{ campos: object, geometria: object | null } | null}
  */
 export function consumirBorrador({ proposito, parcelaId }) {
   try {
@@ -70,18 +98,20 @@ export function consumirBorrador({ proposito, parcelaId }) {
     if (entrada.proposito !== proposito) return null;
     if ((entrada.parcelaId ?? null) !== (parcelaId ?? null)) return null;
     limpiarBorrador();
-    return entrada.campos ?? null;
+    const campos = entrada.campos && typeof entrada.campos === 'object' ? entrada.campos : {};
+    const geometria = entrada.geometria ?? null;
+    return { campos, geometria };
   } catch {
     return null;
   }
 }
 
 /**
- * Si hay un borrador vigente, actualiza sus campos.latitud/longitud. Lo usa el
+ * Si hay un borrador vigente, actualiza geometria, latitud y longitud. Lo usa el
  * mapa al pulsar «Usar ubicación y volver». Si no hay borrador, no hace nada.
  * No lanza.
  */
-export function fijarUbicacionEnBorrador(latitud, longitud) {
+export function guardarGeometriaCaptura({ geometria, latitud, longitud }) {
   try {
     const almacen = globalThis.sessionStorage;
     if (!almacen) return;
@@ -90,9 +120,9 @@ export function fijarUbicacionEnBorrador(latitud, longitud) {
     const campos = { ...(entrada.campos ?? {}) };
     campos.latitud = latitud == null ? '' : String(latitud);
     campos.longitud = longitud == null ? '' : String(longitud);
-    almacen.setItem(CLAVE_BORRADOR, JSON.stringify({ ...entrada, campos }));
+    almacen.setItem(CLAVE_BORRADOR, JSON.stringify({ ...entrada, campos, geometria: geometria ?? null }));
   } catch {
-    // Almacenamiento bloqueado: la ubicación no se preservará; el flujo sigue.
+    // Almacenamiento bloqueado: la geometría/ubicación no se preservará; el flujo sigue.
   }
 }
 
