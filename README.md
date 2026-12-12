@@ -57,6 +57,15 @@ La aplicación no incluye pasarela de pago, sensores IoT reales ni modelos de IA
 
 5. Abre <http://localhost:5173>, regístrate y pulsa «Cargar parcelas de ejemplo».
 
+### Cuenta de prueba
+
+Para pruebas manuales/E2E sin registrar una cuenta nueva existe una cuenta compartida ya confirmada en Supabase:
+
+- **Correo:** `tester@gmail.com`
+- **Contraseña:** `tester`
+
+Está pensada para agentes y pruebas funcionales (login, panel, parcelas, alertas, mapa). No usar para datos reales ni cambiarla/borrarla sin coordinación.
+
 Si `pnpm` o `npm` no están en el PATH de la sesión, el build funciona con `node node_modules/vite/bin/vite.js build`.
 
 En desarrollo, `src/supabaseClient.js` expone el cliente como `window.supabase` para poder iniciar sesión desde la consola. Esa exposición desaparece en el build de producción (`import.meta.env.DEV`).

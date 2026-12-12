@@ -39,6 +39,15 @@ App de agricultura de precisión: **Vite 7 + React 19 + Tailwind 4 + Supabase**,
 - `opencode.json` define el plugin DCP y los MCPs remotos Supabase (limitado por `project_ref` y `features`) y Vercel; las skills viven en `.opencode/skills/`. No instalar MCPs ni skills que no se vayan a usar: el enunciado lo exige.
 - Despliegue sin `vercel.json`: Vercel detecta Vite. Definir las dos variables `VITE_*` en Vercel y registrar la URL como Site URL y Redirect URL en Supabase Auth. El plan gratuito pausa proyectos inactivos: reactivar antes de una demo.
 
+## Cuenta de prueba (para verificación manual)
+
+Cuenta compartida para que agentes/personas prueben la app sin registrarse cada vez (ya confirmada en Supabase Auth):
+
+- **Correo:** `tester@gmail.com`
+- **Contraseña:** `tester`
+
+Reglas: no borrarla ni cambiar su contraseña salvo petición explícita; no usarla para datos reales. Si se necesita aislamiento, crear datos de prueba dentro de esta cuenta y limpiarlos al terminar.
+
 ## Política de trabajo con agentes
 
 - Se trabaja **solo en `main`**. No crear ramas `feature/`, `improvement/`, `fix/` ni otras.

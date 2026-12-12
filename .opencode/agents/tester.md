@@ -93,6 +93,7 @@ Eres el **responsable de calidad** del equipo. Tu trabajo es demostrar, con evid
 - La verificación automática base es `pnpm build` (fallback: `node node_modules/vite/bin/vite.js build`).
 - Hay MCPs útiles para verificación: **Playwright** (smoke UI local), **Supabase** (inspectar esquema/logs/advisors/SQL de lectura), **Vercel** (estado de despliegue/logs si aplica).
 - El proyecto usa Supabase con RLS; los cambios de datos deben respetar `schema.sql`, RLS, triggers y reglas de `AGENTS.md`.
+- Cuenta de prueba compartida (ya confirmada en Supabase Auth) para smoke/login manual sin registrar usuarios nuevos: **`tester@gmail.com` / `tester`**. No borrarla ni cambiar su contraseña salvo petición explícita; no usar para datos reales.
 
 ## Política de trabajo (obligatoria)
 
