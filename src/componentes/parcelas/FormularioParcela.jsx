@@ -9,6 +9,7 @@ import {
   esGeometriaValida,
   mismoGeoJSON,
 } from '../../utilidades/geometria.js';
+import { consumirBorrador, guardarBorrador } from '../../datos/borrador.js';
 import { actualizarParcela, crearParcela } from '../../datos/parcelas.js';
 
 const VACIO = {
@@ -108,9 +109,12 @@ export function FormularioParcela({
   // escribe no debe borrar lo que hay en el formulario.
   useEffect(() => {
     if (!editando) {
-      setCampos(camposIniciales(usoMapa));
+      // Alta: si hay un borrador vigente de este propósito (p. ej. se vuelve del
+      // dibujo de la ubicación en el mapa), se restaura; si no, formulario vacío.
+      const borrador = usoMapa ? null : consumirBorrador({ proposito: 'crear', parcelaId: null });
+      setCampos(borrador ? { ...camposIniciales(usoMapa), ...borrador } : camposIniciales(usoMapa));
     } else {
-      setCampos({
+      const base = {
         id: editando.id ?? '',
         color: colorSeguro(colorInicial),
         nombre: editando.nombre ?? '',
@@ -126,7 +130,11 @@ export function FormularioParcela({
         humedad_max_optima_custom: editando.humedad_max_optima_custom == null ? '' : String(editando.humedad_max_optima_custom),
         humedad_critica_alta_custom: editando.humedad_critica_alta_custom == null ? '' : String(editando.humedad_critica_alta_custom),
         notas: editando.notas ?? '',
-      });
+      };
+      // Edición: el borrador solo aporta la ubicación («Dibujar parcela»); el
+      // resto de los campos sale de la parcela existente.
+      const borrador = usoMapa ? null : consumirBorrador({ proposito: 'editar', parcelaId: editando?.id ?? null });
+      setCampos(borrador ? { ...base, latitud: borrador.latitud ?? '', longitud: borrador.longitud ?? '' } : base);
     }
     nombreRef.current?.focus({ preventScroll: true });
   }, [editando?.id, usoMapa]);
@@ -241,10 +249,24 @@ export function FormularioParcela({
     onCerrar();
   }
 
+  // Guarda el formulario como borrador y navega al mapa en modo captura
+  // (`#/mapa?dibujar=1`) para obtener la ubicación del dibujo. Si el
+  // almacenamiento está bloqueado, guardarBorrador degrada a no-op y el viaje
+  // sigue operativo sin preservación.
+  function irADibujarUbicacion() {
+    guardarBorrador({
+      proposito: editando ? 'editar' : 'crear',
+      parcelaId: editando?.id ?? null,
+      campos,
+    });
+    window.location.hash = '#/mapa?dibujar=1';
+  }
+
   const umbrales = umbralesDelFormulario(campos, cultivos);
   const texto = aviso.texto || errorCarga || errorCultivos;
   const esError = Boolean(errorCarga || errorCultivos) || aviso.esError;
   const cultivoActual = cultivos.find((item) => item.nombre === campos.cultivo);
+  const tieneUbicacion = String(campos.latitud ?? '').trim() !== '' && String(campos.longitud ?? '').trim() !== '';
   const centroide = usoMapa && esGeometriaValida(geometriaActual)
     ? centroideDePolygon(geometriaActual)
     : null;
@@ -375,37 +397,16 @@ export function FormularioParcela({
       ) : (
         <fieldset className="grupo">
           <legend>Ubicación (opcional)</legend>
-          <div className="fila">
-            <div>
-              <label htmlFor="latitud">Latitud</label>
-              <input
-                id="latitud"
-                type="number"
-                min="-90"
-                max="90"
-                step="any"
-                inputMode="decimal"
-                placeholder="37.7694"
-                value={campos.latitud}
-                onChange={alCambiar('latitud')}
-              />
-            </div>
-            <div>
-              <label htmlFor="longitud">Longitud</label>
-              <input
-                id="longitud"
-                type="number"
-                min="-180"
-                max="180"
-                step="any"
-                inputMode="decimal"
-                placeholder="-3.7904"
-                value={campos.longitud}
-                onChange={alCambiar('longitud')}
-              />
-            </div>
-          </div>
-          <p className="ayuda">Usa punto decimal. La ubicación permitirá consultar el tiempo de cada parcela.</p>
+          <p className="ayuda">
+            {tieneUbicacion ? `${campos.latitud}, ${campos.longitud}` : 'Sin ubicación'}
+          </p>
+          <button type="button" className="btn secundario pequeno mt-2" onClick={irADibujarUbicacion}>
+            Dibujar parcela
+          </button>
+          <p className="ayuda">
+            La ubicación es opcional: se obtiene dibujando el perímetro de la parcela en el mapa
+            y permite consultar el tiempo de cada parcela.
+          </p>
         </fieldset>
       )}
 

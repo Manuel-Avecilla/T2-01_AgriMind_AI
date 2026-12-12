@@ -126,6 +126,7 @@ src/
 │   ├── alertas.js          # consulta, resolución y descarte de alertas
 │   ├── cultivos.js         # catálogo de cultivos
 │   ├── meteo.js            # Open-Meteo: URL, normalización y caché
+│   ├── borrador.js         # borrador del formulario de parcela en sessionStorage
 │   ├── csv.js              # generación y descarga de CSV
 │   └── datosEjemplo.js     # parcelas y lecturas del botón de demo
 └── componentes/

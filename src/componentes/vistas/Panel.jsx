@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { limpiarBorrador } from '../../datos/borrador.js';
 import { borrarParcela, insertarEjemplos } from '../../datos/parcelas.js';
 import { useMeteo } from '../../hooks/useMeteo.js';
 import { AlertasActivas } from '../AlertasActivas.jsx';
@@ -50,8 +51,10 @@ export function Panel({
     setDialogo({ parcelaId: parcela.id, tipo: 'editar' });
   }
 
-  // Una sesión distinta no debe dejar un diálogo de otra cuenta abierto.
+  // Una sesión distinta no debe dejar un diálogo de otra cuenta abierto ni ver
+  // su borrador pendiente del formulario.
   useEffect(() => {
+    limpiarBorrador();
     setAviso({ texto: '', esError: false });
     setDialogo(null);
   }, [sesion?.user?.id]);

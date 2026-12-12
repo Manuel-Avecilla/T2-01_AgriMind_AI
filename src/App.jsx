@@ -65,6 +65,7 @@ export default function App() {
           cargando={cargando}
           errorParcelas={errorParcelas}
           recargar={recargar}
+          dibujarSolicitado={ruta.nombre === 'mapa' && ruta.parametros.get('dibujar') === '1'}
         />
       )}
 

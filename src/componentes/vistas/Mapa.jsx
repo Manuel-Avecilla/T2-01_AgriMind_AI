@@ -4,9 +4,11 @@ import {
   COLOR_POR_DEFECTO,
   OPACIDAD_RELLENO,
   boundsDeGeoJSON,
+  centroideDePolygon,
   colorSeguro,
   esGeometriaValida,
 } from '../../utilidades/geometria.js';
+import { fijarUbicacionEnBorrador } from '../../datos/borrador.js';
 import { borrarParcela } from '../../datos/parcelas.js';
 import { DialogoParcela } from '../parcelas/DialogoParcela.jsx';
 import { FichaParcelaMapa } from '../parcelas/FichaParcelaMapa.jsx';
@@ -35,7 +37,7 @@ function asegurarGeoman() {
   return cargandoGeoman;
 }
 
-export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recargar }) {
+export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recargar, dibujarSolicitado = false }) {
   const contenedorRef = useRef(null);
   const mapaRef = useRef(null);
   const capasRef = useRef(new Map());
@@ -46,7 +48,7 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
   const [mapaListo, setMapaListo] = useState(false);
   const [vista, setVista] = useState('satellite');
   const [seleccionadaId, setSeleccionadaId] = useState(null);
-  const [modo, setModo] = useState(null); // null | 'crear' | 'editar'
+  const [modo, setModo] = useState(null); // null | 'crear' | 'editar' | 'captura'
   const [geometria, setGeometria] = useState(null);
   const [color, setColor] = useState(COLOR_POR_DEFECTO);
   const [tipoDibujo, setTipoDibujo] = useState(null); // null | 'poligono' | 'rectangulo'
@@ -113,6 +115,33 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
     setColor(COLOR_POR_DEFECTO);
     setTipoDibujo('poligono');
     setEditandoActivo(false);
+  }
+
+  // Modo captura: activado solo por `#/mapa?dibujar=1` cuando el panel pide la
+  // ubicación del dibujo. No es un flujo propio del mapa: al volver no se escribe
+  // nada, solo se fija la ubicación en el borrador del formulario.
+  function empezarCaptura() {
+    desactivarHerramientas();
+    setAviso({ texto: '', esError: false });
+    setSeleccionadaId(null);
+    setModo('captura');
+    setGeometria(null);
+    setColor(COLOR_POR_DEFECTO);
+    setTipoDibujo('poligono');
+    setEditandoActivo(false);
+  }
+
+  // «Usar ubicación y volver»: escribe el centro del dibujo como ubicación del
+  // borrador y vuelve al panel, donde el formulario lo consumirá.
+  function usarUbicacionYVolver() {
+    if (!esGeometriaValida(geometria)) return;
+    const centro = centroideDePolygon(geometria);
+    if (centro) fijarUbicacionEnBorrador(centro.latitud, centro.longitud);
+    window.location.hash = '#/panel';
+  }
+
+  function volverAlPanel() {
+    window.location.hash = '#/panel';
   }
 
   function empezarEdicion(parcela) {
@@ -230,9 +259,9 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
     };
   }, []);
 
-  // Dibujo de las parcelas y de la forma temporal. En creación se pinta el
-  // polígono/rectángulo recién trazado; en edición se usa la geometría temporal
-  // para que el usuario vea el resultado de mover o redibujar los vértices.
+  // Dibujo de las parcelas y de la forma temporal. En creación y captura se
+  // pinta el polígono/rectángulo recién trazado; en edición se usa la geometría
+  // temporal para que el usuario vea el resultado de mover o redibujar los vértices.
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!mapaListo || !mapa) return;
@@ -268,7 +297,7 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
       capasRef.current.set(parcela.id, capa);
     });
 
-    if (modo === 'crear' && esGeometriaValida(geometria)) {
+    if (modo !== 'editar' && esGeometriaValida(geometria)) {
       const temporal = L.geoJSON(geometria, {
         style: () => ({
           ...estilo(color, false),
@@ -323,6 +352,13 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
     setAviso({ texto: '', esError: false });
   }, [sesion?.user?.id]);
 
+  // Modo captura: el panel pidió la ubicación del dibujo (`#/mapa?dibujar=1`).
+  // Declarado después del effect de sesión: en el montaje este effect corre en
+  // segundo lugar y reactiva la captura tras el cierre inicial de sesión.
+  useEffect(() => {
+    if (dibujarSolicitado) empezarCaptura();
+  }, [dibujarSolicitado]);
+
   return (
     <section id="mapa" aria-labelledby="mapa-titulo" className="flex-1" hidden={!visible}>
       <div className="mapa-cabecera contenedor-ancho">
@@ -335,7 +371,7 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
             type="button"
             className="btn primario pequeno"
             onClick={empezarCreacion}
-            disabled={!mapaListo}
+            disabled={!mapaListo || modo === 'captura'}
           >
             Crear parcela
           </button>
@@ -366,7 +402,11 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
         {modo && (
           <div className="mapa-dibujo panel" role="group" aria-label="Herramientas de dibujo">
             <p className="m-0 text-sm font-semibold text-marino">
-              {modo === 'crear' ? 'Dibuja el perímetro de la nueva parcela.' : 'Ajusta la forma o vuelve a dibujarla.'}
+              {modo === 'crear'
+                ? 'Dibuja el perímetro de la nueva parcela.'
+                : modo === 'captura'
+                  ? 'Dibuja el perímetro de la parcela para obtener su ubicación.'
+                  : 'Ajusta la forma o vuelve a dibujarla.'}
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn secundario pequeno" onClick={() => dibujar('poligono')} aria-pressed={tipoDibujo === 'poligono'}>
@@ -380,7 +420,23 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
                   Ajustar forma
                 </button>
               )}
-              <button type="button" className="btn secundario pequeno" onClick={cerrarModo}>Cancelar</button>
+              {modo === 'captura' && (
+                <button
+                  type="button"
+                  className="btn primario pequeno"
+                  onClick={usarUbicacionYVolver}
+                  disabled={!esGeometriaValida(geometria)}
+                >
+                  Usar ubicación y volver
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn secundario pequeno"
+                onClick={modo === 'captura' ? volverAlPanel : cerrarModo}
+              >
+                Cancelar
+              </button>
             </div>
           </div>
         )}
@@ -402,10 +458,10 @@ export function Mapa({ visible, sesion, parcelas, cargando, errorParcelas, recar
           />
         )}
 
-        {modo && (
+        {modo && modo !== 'captura' && (
           <DialogoParcela
             modoMapa
-            editando={modo === 'editar' ? parcelaSeleccionada : null}
+            parcela={modo === 'editar' ? parcelaSeleccionada : null}
             geometria={geometria}
             color={color}
             aviso={aviso}
