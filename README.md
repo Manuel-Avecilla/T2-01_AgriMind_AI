@@ -122,7 +122,7 @@ src/
 └── componentes/
     ├── vistas/             # páginas completas: Inicio, Acceso, Panel, Mapa, Privacidad
     ├── layout/             # estructura compartida: Cabecera, Pie, Logo
-    ├── parcelas/           # formulario, listas, diálogos y ficha de parcela
+    ├── parcelas/           # formulario, listas, diálogos, ficha e IconoClima (SVG de código WMO)
     ├── Dialogo.jsx         # diálogo base, compartido por los modales
     ├── Resumen.jsx         # contadores derivados del panel
     ├── AlertasActivas.jsx  # resolver / descartar

@@ -1,4 +1,5 @@
 import { Dialogo } from '../Dialogo.jsx';
+import { IconoClima, IconoGota } from './IconoClima.jsx';
 import {
   describirCodigoTiempo,
   evaluarRiegoConMeteo,
@@ -71,7 +72,7 @@ function EtiquetaTiempo({ codigo }) {
   const descripcion = describirCodigoTiempo(codigo);
   return (
     <span className="meteo-etiqueta-tiempo">
-      <span aria-hidden="true" className="meteo-icono">{descripcion.icono}</span>
+      <span aria-hidden="true" className="meteo-icono"><IconoClima codigo={codigo} /></span>
       <span>{descripcion.etiqueta}</span>
     </span>
   );
@@ -112,7 +113,7 @@ function DetalleMeteo({ parcela, prevision }) {
         <h3 id="meteo-titulo-actual">Ahora</h3>
         <div className="meteo-actual">
           <span className="meteo-actual-icono" aria-hidden="true">
-            {describirCodigoTiempo(actual.codigoTiempo).icono}
+            <IconoClima codigo={actual.codigoTiempo} />
           </span>
           <div className="min-w-0">
             <p className="meteo-actual-temp">{numero(actual.temperatura, ' °C')}</p>
@@ -170,7 +171,7 @@ function DetalleMeteo({ parcela, prevision }) {
                   {entero(dia.temperaturaMin, '°')} / <strong>{entero(dia.temperaturaMax, '°')}</strong>
                 </span>
                 <span className="meteo-dia-lluvia">
-                  <span aria-hidden="true">💧</span> {entero(dia.probabilidadLluviaMax, ' %')}
+                  <span aria-hidden="true"><IconoGota /></span> {entero(dia.probabilidadLluviaMax, ' %')}
                   {' · '}
                   {numero(dia.precipitacion, ' mm')}
                 </span>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { exportarParcelas } from '../../datos/csv.js';
 import { describirCodigoTiempo } from '../../utilidades/meteo.js';
+import { IconoClima } from './IconoClima.jsx';
 
 const ETIQUETAS = { verde: 'Verde', amarillo: 'Amarillo', rojo: 'Rojo' };
 const DURACION_CIERRE = 150; // Coincide con la transición de .menu-acciones en styles.css.
@@ -185,7 +186,7 @@ export function ListaParcelas({
               <th>Cultivo</th>
               <th className="num">Superficie</th>
               <th className="num">Humedad</th>
-              <th className="num">Meteo</th>
+              <th className="num">Tiempo</th>
               <th className="num">Ubicación</th>
               <th>Estado</th>
               <th>Notas</th>
@@ -225,7 +226,7 @@ export function ListaParcelas({
                     aria-label={`Ver previsión de ${parcela.nombre}: ${tempTexto}, ${probTexto}, ${avisosTexto}`}
                     onClick={() => onMeteo(parcela)}
                   >
-                    <span className="meteo-icono" aria-hidden="true">{descripcion.icono}</span>
+                    <span className="meteo-icono" aria-hidden="true"><IconoClima codigo={prevision?.actual?.codigoTiempo} /></span>
                     <span className="meteo-temp">{temperatura == null ? '—' : `${formatoMeteo.format(temperatura)} °C`}</span>
                     <span className="meteo-lluvia" aria-hidden="true">
                       {probabilidad == null ? '· —' : `· ${formatoMeteo.format(probabilidad)} %`}
@@ -255,7 +256,7 @@ export function ListaParcelas({
                   <td data-label="Cultivo">{parcela.cultivo}</td>
                   <td className="num" data-label="Superficie">{Number(parcela.superficie_ha)} ha</td>
                   <td className="num" data-label="Humedad">{humedad}</td>
-                  <td className="num meteo" data-label="Meteo">{contenidoMeteo}</td>
+                  <td className="num meteo" data-label="Tiempo">{contenidoMeteo}</td>
                   <td className="num ubicacion" data-label="Ubicación">{ubicacion}</td>
                   <td data-label="Estado">
                     <span className={`insignia ${parcela.estado}`}>

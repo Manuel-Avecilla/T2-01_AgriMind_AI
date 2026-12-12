@@ -11,6 +11,13 @@
   .meteo-icono {
     @apply text-base leading-none;
   }
+  /* Los SVG del clima escalan con la fuente (1em): alinearlos con el texto. */
+  .meteo-icono svg,
+  .meteo-actual-icono svg,
+  .meteo-dia-lluvia svg {
+    display: inline-block;
+    vertical-align: -0.125em;
+  }
   .meteo-temp {
     @apply font-semibold text-marino;
   }

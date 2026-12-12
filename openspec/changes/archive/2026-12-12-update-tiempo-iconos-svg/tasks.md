@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. Iconos SVG y textos
+
+- [x] 1.1 [frontend] Crear `src/componentes/parcelas/IconoClima.jsx` con el mapeo código WMO → SVG inline según design.md (sol, sol-nube-pequeña, sol-nube, nube, niebla, llovizna, lluvia, nieve, chubascos, tormenta, desconocido, gota). Contrato común: `viewBox="0 0 24 24"`, `width/height="1em"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="1.75"`, `aria-hidden="true"`, `focusable="false"`; código desconocido/null/NaN → icono «desconocido», nunca lanza. Verificación: `pnpm build` y revisión visual de los 12 trazados.
+- [x] 1.2 [frontend] En `src/componentes/parcelas/ListaParcelas.jsx`: renombrar la cabecera `<th>` y el `data-label` de la columna a «Tiempo» y sustituir el emoji de la celda (`descripcion.icono`) por `<IconoClima codigo={...} />`, manteniendo el `aria-label` del botón y el resto de la celda. (depende de 1.1) Verificación: `pnpm build` y smoke del panel.
+- [x] 1.3 [frontend] En `src/componentes/parcelas/DialogoMeteo.jsx`: sustituir los emojis por SVG en `EtiquetaTiempo` (lista de 7 días), en el bloque «Ahora» (`meteo-actual-icono`) y el 💧 de la probabilidad de lluvia diaria por el SVG `gota`. No cambiar el título del diálogo ni la lógica. (depende de 1.1) Verificación: `pnpm build` y smoke del diálogo.
+- [x] 1.4 [frontend] En `src/utilidades/meteo.js`: eliminar el campo `icono` de las 28 entradas de `CODIGOS_WMO` y de `DESCONOCIDO`, y actualizar el comentario de las líneas 20–21. Sin cambios de lógica, umbrales ni firmas. (depende de 1.2 y 1.3) Verificación: grep confirma que ningún fichero consume ya `.icono` en el contexto meteorológico; `pnpm build`.
+- [x] 1.5 [frontend] Ajustar `src/estilos/meteo.css` (y solo si hace falta) para la alineación vertical de los SVG en `.meteo-icono` y `.meteo-actual-icono`, usando los tokens existentes y sin clases dinámicas. (depende de 1.1) Verificación: `pnpm build` y revisión visual a 360 px y escritorio.
+
+## 2. Verificación
+
+- [x] 2.1 [tester] Ejecutar `pnpm build` (o `node node_modules/vite/bin/vite.js build`) y `openspec validate update-tiempo-iconos-svg --strict`; comprobar con grep que no queda ningún emoji del contexto meteorológico en `src/` (☀️ 🌤️ ⛅ ☁️ 🌫️ 🌦️ 🌧️ 🌨️ ⛈️ ❓ 💧) y que `git diff --stat` no toca `supabase/schema.sql` ni `src/datos/`. Verificación: ambos comandos con código 0; evidencia en tasks. → build exit 0, validate exit 0, grep 0/11 emojis, diff solo 4 archivos permitidos (verification.md §2.1)
+- [x] 2.2 [tester] Verificar los escenarios de `specs/meteorologia-parcelas/spec.md` (delta): cabecera «Tiempo» en escritorio y móvil, icono SVG por código conocido (0, 45, 61, 71, 95 al menos), código desconocido, ausencia de emojis (incluido 💧), `aria-hidden` en los SVG y `aria-label` de la celda intacto, diálogo y estados carga/error/sin ubicación sin regresión. Verificación: smoke manual (navegador) con evidencia por escenario. → smoke Playwright con Open-Meteo mockeado: 0→sol, 45→niebla, 61→lluvia, 71→nieve, 95→tormenta, 999→desconocido; 💧→SVG gota ×7; sin emojis en body; carga/error/sin ubicación OK (verification.md §2.2)
+- [x] 2.3 [tester] Comprobar accesibilidad básica: lector de pantalla o árbol de accesibilidad no expone los SVG como contenido; el botón de la celda mantiene «Ver previsión de {nombre}: …». Verificación: evidencia del árbol de accesibilidad o prueba manual. → árbol CDP: 518 nodos, 0 imagen/graphic; 6 botones «Ver previsión de {nombre}: …» intactos (verification.md §2.3)
+
+## 3. Documentación y cierre
+
+- [x] 3.1 [orquestador] Actualizar `README.md`/`AGENTS.md` solo si el cambio de texto «Meteo»→«Tiempo» o la eliminación del campo `icono` afecta a documentación existente; archivar el cambio con `openspec archive update-tiempo-iconos-svg --yes` tras aprobación y verificación, y comprobar que `openspec/specs/meteorologia-parcelas/spec.md` queda con el requisito renombrado y el nuevo requisito de iconos.
